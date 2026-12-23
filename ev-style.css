@@ -173,6 +173,8 @@ h3 {
   #mb {
     display: grid;
   }
+
+  /* Mobile Nav Container */
   .nav {
     position: absolute;
     top: 100%;
@@ -181,39 +183,69 @@ h3 {
     background: var(--red-dk);
     flex-direction: column;
     align-items: stretch;
-    padding: 10px 18px 18px;
+    padding: 0;
     display: none;
+    max-height: 85vh;
+    overflow-y: auto;
   }
+
   .hd.m-open .nav {
     display: flex;
   }
+
+  /* Reset Link Styles for Mobile */
+  .nav > li > a,
+  .nav > li > .dbtn {
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 16px;
+    justify-content: space-between;
+  }
+
+  /* Dropdown Menu - Hidden by default */
   .dd {
+    display: none;
     position: static;
     opacity: 1;
-    visibility: hidden;
+    visibility: visible;
     transform: none;
     box-shadow: none;
-    background: #00000026;
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.3s;
+    background: rgba(0, 0, 0, 0.2);
     padding: 0;
+    max-height: none;
   }
+
+  /* Dropdown Menu - Visible when parent has .open */
   .li-dd.open .dd {
-    visibility: visible;
-    max-height: 400px;
-    padding: 6px 0;
+    display: block;
+    animation: slideDown 0.3s ease forwards;
   }
-  .li-dd:hover .dd {
-    opacity: 1;
-    visibility: hidden;
+
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
+
   .dd a {
     color: #ffd9d9;
-    padding: 12px 20px;
+    padding: 14px 24px 14px 36px; /* Indented */
+    font-size: 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   }
+
   .dd a:hover {
-    background: #00000020;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  /* Rotate arrow when open */
+  .li-dd.open .car {
+    transform: rotate(180deg);
   }
 }
 

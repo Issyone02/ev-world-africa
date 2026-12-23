@@ -21,33 +21,58 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$$(".li-dd.open").forEach(li=>li.classList.remove("open"));});
 
-/* Mobile menu toggle */
-$("#mb").addEventListener("click", e => {
+/* ---- Robust Mobile Navigation ---- */
+const hd = document.getElementById('hd');
+const mb = document.getElementById('mb');
+
+// 1. Toggle Main Menu
+if (mb) {
+  mb.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = hd.classList.toggle('m-open');
+    mb.setAttribute('aria-expanded', isOpen);
+  });
+}
+
+// 2. Toggle Dropdowns (About Us & Services)
+document.addEventListener('click', (e) => {
+  // Check if clicked element is a dropdown button
+  const btn = e.target.closest('.dbtn');
+  if (!btn) return;
+  
+  e.preventDefault();
   e.stopPropagation();
-  $("#hd").classList.toggle("m-open");
-  const open = $("#hd").classList.contains("m-open");
-  $("#mb").setAttribute("aria-expanded", open);
+  
+  const li = btn.closest('.li-dd');
+  if (!li) return;
+  
+  const isOpen = li.classList.contains('open');
+  
+  // Close ALL other dropdowns first (accordion style)
+  document.querySelectorAll('.li-dd.open').forEach(openLi => {
+    if (openLi !== li) {
+      openLi.classList.remove('open');
+      const otherBtn = openLi.querySelector('.dbtn');
+      if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  
+  // Toggle current
+  li.classList.toggle('open');
+  btn.setAttribute('aria-expanded', !isOpen);
 });
 
-/* Mobile dropdown toggle — works for ALL dropdowns (About Us, Services, etc.) */
-$$(".dbtn").forEach(btn => {
-  btn.addEventListener("click", e => {
-    e.stopPropagation();
-    const li = btn.closest(".li-dd");
-    if (!li) return;
-    const isOpen = li.classList.contains("open");
-    // Close all other dropdowns first
-    $$(".li-dd.open").forEach(other => {
-      if (other !== li) {
-        other.classList.remove("open");
-        const otherBtn = $(".dbtn", other);
-        if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
-      }
+// 3. Close menu when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.hd')) {
+    hd.classList.remove('m-open');
+    document.querySelectorAll('.li-dd.open').forEach(li => {
+      li.classList.remove('open');
+      const btn = li.querySelector('.dbtn');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     });
-    // Toggle this one
-    li.classList.toggle("open");
-    btn.setAttribute("aria-expanded", !isOpen);
-  });
+    if (mb) mb.setAttribute('aria-expanded', 'false');
+  }
 });
 
 /* FAQ accordion */
