@@ -55,7 +55,23 @@
             <path d="M30 4h9l-4 20 10-20h9L40 36h-9z" /></svg
           ><b>ADMIN</b>
         </div>
-        <div class="adm-top-right">
+
+        <!-- Mobile Toggle Button -->
+        <button id="admMb" class="adm-mb" aria-label="Toggle menu">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M3 12h18M3 6h18M3 18h18" />
+          </svg>
+        </button>
+
+        <div class="adm-top-right" id="admTopRight">
           <span id="admUser" class="adm-user"></span>
           <button id="logoutBtn" class="adm-logout">Sign Out</button>
           <a href="ev-index.html" target="_blank" class="adm-view"

@@ -4067,3 +4067,66 @@ dialog.adm-edit::backdrop {
     font-size: 16px !important;
   }
 }
+
+/* ---- Admin Mobile Fixes ---- */
+.adm-mb {
+  display: none;
+  background: transparent;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+  padding: 8px;
+}
+
+@media (max-width: 768px) {
+  /* Show hamburger, hide right controls by default */
+  .adm-mb {
+    display: grid;
+  }
+
+  .adm-top-right {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--red-dk);
+    flex-direction: column;
+    padding: 20px;
+    gap: 15px;
+    display: none;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    z-index: 100;
+  }
+
+  /* Show when active */
+  .adm-top.m-open .adm-top-right {
+    display: flex;
+  }
+
+  /* Make tabs scrollable horizontally */
+  .adm-tabs {
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0;
+  }
+
+  /* Adjust stat cards for small screens */
+  .adm-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .adm-stat b {
+    font-size: 1.8rem;
+  }
+
+  /* Full width rows on mobile */
+  .adm-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .adm-row-acts {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

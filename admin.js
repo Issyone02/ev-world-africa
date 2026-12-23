@@ -280,3 +280,21 @@ async function toggleRead(id, val) {
   await api(`/rest/v1/contact_messages?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ is_read: val }) });
   loadMessages(); loadStats();
 }
+
+
+/* ---- Admin Mobile Menu Toggle ---- */
+const admMb = document.getElementById('admMb');
+const admTop = document.querySelector('.adm-top');
+
+if (admMb && admTop) {
+  admMb.addEventListener('click', () => {
+    admTop.classList.toggle('m-open');
+  });
+
+  // Close menu when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.adm-top')) {
+      admTop.classList.remove('m-open');
+    }
+  });
+}
