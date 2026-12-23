@@ -62,7 +62,26 @@ document.addEventListener('click', (e) => {
   btn.setAttribute('aria-expanded', !isOpen);
 });
 
-// 3. Close menu when clicking outside
+// 3. CLOSE MENU WHEN A LINK IS CLICKED (Fixes the blocking issue)
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('.nav a');
+  if (!link) return;
+  
+  // Only act if we are in mobile view (menu is open)
+  if (hd.classList.contains('m-open')) {
+    hd.classList.remove('m-open');
+    if (mb) mb.setAttribute('aria-expanded', 'false');
+    
+    // Also close any open dropdowns
+    document.querySelectorAll('.li-dd.open').forEach(li => {
+      li.classList.remove('open');
+      const btn = li.querySelector('.dbtn');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+});
+
+// 4. Close menu when clicking outside the header
 document.addEventListener('click', (e) => {
   if (!e.target.closest('.hd')) {
     hd.classList.remove('m-open');
