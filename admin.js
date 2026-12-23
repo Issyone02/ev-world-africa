@@ -298,3 +298,85 @@ if (admMb && admTop) {
     }
   });
 }
+
+/* ---- AUDIT LOG SYSTEM ---- */
+
+// Helper function to log actions securely
+async function logAction(actionType, targetTable = null, targetId = null, details = {}) {
+    if (!TOKEN) return; 
+    
+    const payload = {
+        user_email: localStorage.getItem(CFG.userKey) || 'unknown',
+        user_role: 'admin',
+        action_type: actionType,
+        target_table: targetTable,
+        target_id: targetId,
+        details: details
+    };
+
+    try {
+        await api('/rest/v1/admin_audit_logs', { 
+            method: 'POST', 
+            body: JSON.stringify(payload),
+            headers: { Prefer: 'return=minimal' } 
+        });
+    } catch (e) { console.error('Audit log failed:', e); }
+}
+
+// INTEGRATE INTO EXISTING FUNCTIONS:
+
+// 1. Login Success
+const originalLogin = login; // Preserve reference if needed, or just add inside existing login()
+// Inside your existing successful login block, add:
+// await logAction('LOGIN_SUCCESS', null, null, { ip: 'client-side' });
+
+// 2. Logout
+const originalLogout = logout;
+// Inside your existing logout() function, add at the top:
+// await logAction('LOGOUT', null, null, {});
+
+// 3. Generic Delete Action
+const originalDelRow = delRow;
+delRow = async function(table, id, listEl) {
+    await logAction('DELETE_ITEM', table, id, { confirmed: true });
+    return originalDelRow(table, id, listEl);
+};
+
+// 4. Generic Toggle Approve/Read Actions
+const originalToggleApprove = toggleApprove;
+toggleApprove = async function(id, val) {
+    await logAction('MODERATE_COMMENT', 'blog_comments', id, { approved: val });
+    return originalToggleApprove(id, val);
+};
+
+// 5. Form Submissions (Posts, Jobs, Testimonials, Gallery)
+// Find your form submit handler: form.addEventListener('submit', ...)
+// After successful POST/PATCH, add:
+/*
+if (editing.id) {
+    await logAction(`UPDATE_${table.toUpperCase().slice(0,-1)}`, editing.table, editing.id, data);
+} else {
+    // For new items, we need the ID. If using 'return=representation', get it from res.
+    // Otherwise log as CREATE without ID or fetch last inserted.
+    await logAction(`CREATE_${table.toUpperCase().slice(0,-1)}`, editing.table, null, data);
+}
+*/
+
+// 6. Load Audit Logs Tab
+async function loadAuditLogs() {
+    const rows = await api("/rest/v1/admin_audit_logs?select=*&order=created_at.desc&limit=50");
+    
+    $("#auditList").innerHTML = rows.length ? rows.map(r => `
+        <div class="adm-row">
+            <div class="adm-row-main">
+                <b>${esc(r.action_type)}</b> 
+                <small>${esc(r.user_email)} · ${new Date(r.created_at).toLocaleString()}</small>
+                ${r.target_table ? `<p>Table: <code>${r.target_table}</code> | ID: ${r.target_id}</p>` : ''}
+                ${r.details && Object.keys(r.details).length ? `<pre style="background:#f4f4f4;padding:8px;border-radius:4px;font-size:0.8rem;margin-top:6px;">${JSON.stringify(r.details, null, 2)}</pre>` : ''}
+            </div>
+        </div>
+    `).join("") : `<p class="adm-empty">No audit logs found.</p>`;
+}
+
+// Add loadAuditLogs() to your loadAll() function
+// loadAll = async () => { loadStats(); ... loadAuditLogs(); };

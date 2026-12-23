@@ -89,6 +89,7 @@
         <button class="adm-tab" data-tab="applications">Applications</button>
         <button class="adm-tab" data-tab="jobs">Jobs</button>
         <button class="adm-tab" data-tab="messages">Messages</button>
+        <button class="adm-tab" data-tab="audit">Audit Logs</button>
       </nav>
 
       <main class="adm-main">
@@ -171,6 +172,17 @@
             </p>
           </div>
           <div class="adm-list" id="messageList"></div>
+        </section>
+
+        <section class="adm-panel" id="panel-audit">
+          <div class="adm-head">
+            <h2>Audit Logs</h2>
+            <p class="adm-hint">
+              Immutable record of all admin actions. Logs cannot be edited or
+              deleted.
+            </p>
+          </div>
+          <div class="adm-list" id="auditList"></div>
         </section>
       </main>
     </div>
