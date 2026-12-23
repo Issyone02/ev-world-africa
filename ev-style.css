@@ -4009,3 +4009,61 @@ dialog.adm-edit::backdrop {
     padding-right: max(16px, 4vw) !important;
   }
 }
+
+/* ---- Mobile Hero Video Fix ---- */
+@media (max-width: 700px) {
+  /* Force hero to take full viewport height on mobile */
+  .hero {
+    min-height: 100vh !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+  }
+
+  /* Ensure video covers the entire area without black bars */
+  .hero-vid {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center !important;
+  }
+
+  /* Center the content vertically and horizontally */
+  .hero-in {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    height: 100% !important;
+  }
+
+  /* Adjust typography for mobile readability over video */
+  .hero h1 {
+    font-size: clamp(2.2rem, 8vw, 3.5rem) !important;
+    line-height: 1.1 !important;
+    margin-bottom: 24px !important;
+    max-width: 100% !important;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  }
+
+  .tag {
+    font-size: 14px !important;
+    margin-bottom: 16px !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Make buttons stack nicely and fit screen width */
+  .btns {
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 12px !important;
+  }
+
+  .btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 16px 24px !important;
+    font-size: 16px !important;
+  }
+}
