@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Careers | EV World Africa</title>
+    <meta
+      name="description"
+      content="Join the EV World Africa team. Explore career opportunities in electric mobility, charging infrastructure, and sustainable transport."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="ev-style.css" />
+  </head>
+  <body>
+    <header class="hd" id="hd">
+      <div class="wrap hd-in">
+        <a class="logo" href="ev-index.html" aria-label="EV World Africa home">
+          <svg
+            viewBox="0 0 66 40"
+            fill="none"
+            stroke="#fff"
+            stroke-width="4"
+            aria-hidden="true"
+          >
+            <path
+              d="M22 4H8L2 36h14l2-8H10l2-8h8l2-8h-8l1-4h9z"
+              fill="#fff"
+              stroke="none"
+            />
+            <path
+              d="M30 4h9l-4 20 10-20h9L40 36h-9z"
+              fill="#fff"
+              stroke="none"
+            />
+          </svg>
+          <b>EV WORLD<br />AFRICA</b>
+        </a>
+        <button id="mb" aria-expanded="false" aria-label="Toggle menu">
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+          >
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+        <ul class="nav">
+          <li><a href="ev-index.html">Home</a></li>
+          <li class="li-dd">
+            <button class="dbtn" aria-expanded="false">
+              About Us
+              <svg
+                class="car"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            <ul class="dd">
+              <li><a href="advisory.html">Advisory Board of Directors</a></li>
+              <li><a href="about.html#CoreValue">Core Values</a></li>
+              <li><a href="about.html#gallery">Gallery</a></li>
+              <li><a href="about.html#Testimonial">Testimonial</a></li>
+            </ul>
+          </li>
+          <li><a href="blog.html">Blog</a></li>
+          <li class="li-dd">
+            <button class="dbtn" aria-expanded="false">
+              Services
+              <svg
+                class="car"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            <ul class="dd">
+              <li><a href="services.html#solutions">EV World Solutions</a></li>
+              <li>
+                <a href="services.html#consultancy">Technical Consultancy</a>
+              </li>
+              <li>
+                <a href="services.html#training"
+                  >Training and Capacity Building</a
+                >
+              </li>
+              <li><a href="services.html#academy">EV Academy</a></li>
+              <li>
+                <a href="services.html#randd">Research &amp; Development</a>
+              </li>
+            </ul>
+          </li>
+          <li><a href="careers.html">Career</a></li>
+          <li><a href="contact.html">Contact Us</a></li>
+        </ul>
+      </div>
+    </header>
+
+    <main>
+      <section
+        class="ph"
+        style="--ph-img: url(&quot;assets/careers-hero.webp&quot;)"
+      >
+        <div class="wrap ph-in fu">
+          <h1>Careers</h1>
+          <p>Join the team powering Africa's electric mobility revolution.</p>
+        </div>
+      </section>
+
+      <!-- Culture / Why Work With Us -->
+      <section class="band-l fu">
+        <div class="wrap">
+          <div class="career-intro">
+            <p class="lab-c">Why EV World Africa?</p>
+            <h2 style="color: #111; margin-bottom: 16px">
+              Build the future of transport
+            </h2>
+            <p>
+              We are a fast-growing team of engineers, consultants, and
+              advocates building the infrastructure, skills, and policies needed
+              for a clean transportation future in Africa. If you are passionate
+              about sustainability, technology, and impact, we want to hear from
+              you.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Open Roles -->
+      <section class="band-g fu" id="open-roles">
+        <div class="wrap">
+          <p class="lab-c">Current Openings</p>
+          <div class="sh-c"><h2>Join our team</h2></div>
+
+          <!-- This is the only part that changes: the JS will inject jobs here -->
+          <div class="job-grid" id="jobGrid">
+            <p style="text-align: center; color: var(--mut); padding: 40px">
+              Loading job openings...
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- General Application CTA -->
+      <section class="cta fu">
+        <div class="wrap">
+          <h2>Don't see your role?</h2>
+          <p>
+            We are always looking for talented individuals who share our vision.
+            Send us your CV and let us know how you can contribute to the future
+            of electric mobility in Africa.
+          </p>
+          <button
+            type="button"
+            class="btn ghost apply-btn"
+            data-role="General Application"
+          >
+            Send Open Application
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===== In-page application form (header + footer remain visible) ===== -->
+    <section class="app-view" id="appView" hidden>
+      <div class="wrap">
+        <button class="back-btn" id="appBackBtn">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+          >
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+          Back to all roles
+        </button>
+        <div class="app-card">
+          <h3>Apply for <span id="appRole">this role</span></h3>
+          <p class="app-sub">
+            Fill in your details and paste a link to your CV (Google Drive,
+            LinkedIn or portfolio). We review every application.
+          </p>
+          <form id="appForm" class="app-form">
+            <label
+              >Full name<input
+                type="text"
+                name="name"
+                required
+                maxlength="80"
+                placeholder="Your name"
+            /></label>
+            <label
+              >Email<input
+                type="email"
+                name="email"
+                required
+                maxlength="120"
+                placeholder="you@example.com"
+            /></label>
+            <label
+              >Phone (optional)<input
+                type="tel"
+                name="phone"
+                maxlength="30"
+                placeholder="+234..."
+            /></label>
+            <label
+              >CV / portfolio link<input
+                type="url"
+                name="cv_link"
+                maxlength="300"
+                placeholder="https://drive.google.com/... or LinkedIn"
+            /></label>
+            <label
+              >Why you? (optional)<textarea
+                name="message"
+                rows="3"
+                maxlength="2000"
+                placeholder="A short note about your experience"
+              ></textarea>
+            </label>
+            <!-- honeypot -->
+            <input
+              type="text"
+              name="website"
+              class="hp"
+              tabindex="-1"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn" id="appSubmit">
+              Submit application
+            </button>
+            <p id="appStatus" class="app-status"></p>
+            <p class="app-alt">
+              Prefer email?
+              <a href="mailto:hello@evworldafrica.com?subject=Job%20Application"
+                >hello@evworldafrica.com</a
+              >
+            </p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Contact band ===== -->
+    <section class="ct">
+      <div class="wrap ct-grid">
+        <h2 class="fly-up">Contact</h2>
+        <p class="fly-up">
+          Block 8, Plot 5A, Wumego Crescent, off Christ Avenue, Lekki Phase 1,
+          Lagos, Nigeria.
+        </p>
+        <div class="fly-up">
+          <a class="mail" href="mailto:hello@evworldafrica.com"
+            >hello@evworldafrica.com</a
+          >
+          <p>+234 (812) 515-6465<br />+234 (708) 774-2154</p>
+        </div>
+        <div class="fly-up">
+          <p class="soc-t">Socials</p>
+          <div class="socs">
+            <a
+              href="https://www.linkedin.com/company/evworldafrica"
+              target="_blank"
+              rel="noopener"
+              aria-label="LinkedIn"
+              ><svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path
+                  d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.2 8h4.6v14.8H.2zM8.2 8h4.4v2h.06c.61-1.16 2.1-2.38 4.33-2.38 4.63 0 5.48 3.05 5.48 7.02v8.16h-4.6v-7.24c0-1.72-.03-3.94-2.4-3.94-2.4 0-2.77 1.87-2.77 3.81v7.37H8.2z"
+                /></svg
+            ></a>
+            <a
+              href="https://www.instagram.com/evworldafrica/"
+              target="_blank"
+              rel="noopener"
+              aria-label="Instagram"
+              ><svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <path d="M17.5 6.5h.01" /></svg
+            ></a>
+            <a
+              href="https://x.com/evworldafrica"
+              target="_blank"
+              rel="noopener"
+              aria-label="X"
+              ><svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path
+                  d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+                /></svg
+            ></a>
+            <a
+              href="https://www.youtube.com/@evworldafrica"
+              target="_blank"
+              rel="noopener"
+              aria-label="YouTube"
+              ><svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path
+                  d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12z"
+                /></svg
+            ></a>
+            <a
+              href="https://www.facebook.com/evworldafrica"
+              target="_blank"
+              rel="noopener"
+              aria-label="Facebook"
+              ><svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path
+                  d="M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.25-1.5 1.55-1.5h1.65V3.6c-.3-.04-1.3-.13-2.45-.13-2.4 0-4.05 1.47-4.05 4.17V9.9H7.5V13h2.7v8z"
+                /></svg
+            ></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="ft">
+      <div class="wrap">
+        <p class="fly-up">
+          &copy; <span id="yr">2026</span> EV World Africa. All rights reserved.
+        </p>
+        <p class="fly-up">
+          <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp;
+          <a href="terms.html">Terms</a>
+        </p>
+      </div>
+    </footer>
+
+    <!-- ===== WhatsApp widget ===== -->
+    <div
+      class="wa-panel"
+      id="waPanel"
+      role="dialog"
+      aria-label="Chat on WhatsApp"
+    >
+      <header>Start a Conversation</header>
+      <p>
+        Hi! Click one of our members below to chat on <b>WhatsApp</b>. The team
+        typically replies in a few minutes.
+      </p>
+      <a
+        class="wa-row"
+        href="https://wa.me/2348125156465?text=Hello%20EV%20World%20Africa%2C%20I%20need%20support."
+        target="_blank"
+        rel="noopener"
+        ><span class="av">S</span> Support Team</a
+      >
+      <a
+        class="wa-row"
+        href="https://wa.me/2348125156465?text=Hello%2C%20I%20would%20like%20to%20book%20a%20test%20drive."
+        target="_blank"
+        rel="noopener"
+        ><span class="av">T</span> Test Drive</a
+      >
+    </div>
+    <div class="wa">
+      <div class="wa-tip">Need Help?<b>Chat with us</b></div>
+      <button class="wa-btn" id="waBtn" aria-label="Chat on WhatsApp">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"
+          />
+        </svg>
+      </button>
+    </div>
+
+    <script src="ev-script.js"></script>
+
+    <script>
+      /* Load jobs from Supabase */
+      (async () => {
+        const CFG = {
+          url: "https://xxshwafgckjmhnlvanal.supabase.co" /* PASTE SUPABASE URL */,
+          key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4c2h3YWZnY2tqbWhubHZhbmFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NzMwNzYsImV4cCI6MjExMzU0OTA3Nn0.AYJ1QAjFD2Xepd_qS_txrYnZ5tHWIdu3lBHrmP7lbiQ" /* PASTE ANON PUBLIC KEY */,
+        };
+        const grid = document.getElementById("jobGrid");
+        if (!CFG.url) {
+          grid.innerHTML =
+            '<p style="text-align:center; color:var(--mut);">Job listings are not configured yet.</p>';
+          return;
+        }
+
+        try {
+          const res = await fetch(
+            `${CFG.url}/rest/v1/jobs?select=*&active=eq.true&order=order_index.asc,created_at.desc`,
+            {
+              headers: { apikey: CFG.key },
+            },
+          );
+          const jobs = await res.json();
+
+          if (!jobs.length) {
+            grid.innerHTML =
+              '<p style="text-align:center; color:var(--mut); padding:40px;">No job openings at this time. Check back soon!</p>';
+            return;
+          }
+
+          grid.innerHTML = jobs
+            .map(
+              (j) => `
+      <div class="job-card">
+        <h3 class="job-title">${j.title}</h3>
+        <div class="job-meta">
+          <span>📍 ${j.location}</span>
+          <span>💼 ${j.type}</span>
+          <span>⚡ ${j.category}</span>
+        </div>
+        <p class="job-desc">${j.description}</p>
+        <ul class="job-reqs">
+          ${j.requirements
+            .split("\n")
+            .filter((r) => r.trim())
+            .map((r) => `<li>${r.replace(/^[-•]\s*/, "")}</li>`)
+            .join("")}
+        </ul>
+        <div class="job-footer">
+          <button type="button" class="btn apply-btn" data-role="${j.title}">Apply Now</button>
+        </div>
+      </div>
+    `,
+            )
+            .join("");
+
+          /* Re-attach apply button handlers */
+          document.querySelectorAll(".apply-btn").forEach((b) =>
+            b.addEventListener("click", () => {
+              document.getElementById("appRole").textContent = b.dataset.role;
+              document.getElementById("appStatus").textContent = "";
+              document.getElementById("appStatus").className = "app-status";
+              document.getElementById("appForm").reset();
+              document.getElementById("open-roles").hidden = true;
+              document.getElementById("appView").hidden = false;
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }),
+          );
+        } catch (err) {
+          grid.innerHTML =
+            '<p style="text-align:center; color:#dc2626;">Could not load job openings. Please refresh.</p>';
+        }
+      })();
+    </script>
+  </body>
+</html>

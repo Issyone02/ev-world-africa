@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blog & Insights | EV World Africa</title>
+    <meta
+      name="description"
+      content="Latest news, policy briefs, and insights on electric mobility, charging infrastructure, and sustainable transport in Africa."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="ev-style.css" />
+  </head>
+  <body>
+    <header class="hd" id="hd">
+      <div class="wrap hd-in">
+        <a class="logo" href="ev-index.html" aria-label="EV World Africa home">
+          <svg
+            viewBox="0 0 66 40"
+            fill="none"
+            stroke="#fff"
+            stroke-width="4"
+            aria-hidden="true"
+          >
+            <path
+              d="M22 4H8L2 36h14l2-8H10l2-8h8l2-8h-8l1-4h9z"
+              fill="#fff"
+              stroke="none"
+            />
+            <path
+              d="M30 4h9l-4 20 10-20h9L40 36h-9z"
+              fill="#fff"
+              stroke="none"
+            />
+          </svg>
+          <b>EV WORLD<br />AFRICA</b>
+        </a>
+        <button id="mb" aria-expanded="false" aria-label="Toggle menu">
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+          >
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+        <ul class="nav">
+          <li><a href="ev-index.html">Home</a></li>
+          <li class="li-dd">
+            <button class="dbtn" aria-expanded="false">
+              About Us
+              <svg
+                class="car"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            <ul class="dd">
+              <li><a href="advisory.html">Advisory Board of Directors</a></li>
+              <li><a href="about.html#CoreValue">Core Values</a></li>
+              <li><a href="about.html#gallery">Gallery</a></li>
+              <li><a href="about.html#Testimonial">Testimonial</a></li>
+            </ul>
+          </li>
+          <li><a href="blog.html">Blog</a></li>
+          <li class="li-dd">
+            <button class="dbtn" aria-expanded="false">
+              Services
+              <svg
+                class="car"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            <ul class="dd">
+              <li><a href="services.html#solutions">EV World Solutions</a></li>
+              <li>
+                <a href="services.html#consultancy">Technical Consultancy</a>
+              </li>
+              <li>
+                <a href="services.html#training"
+                  >Training and Capacity Building</a
+                >
+              </li>
+              <li><a href="services.html#academy">EV Academy</a></li>
+              <li>
+                <a href="services.html#randd">Research &amp; Development</a>
+              </li>
+            </ul>
+          </li>
+          <li><a href="careers.html">Career</a></li>
+          <li><a href="contact.html">Contact Us</a></li>
+        </ul>
+      </div>
+    </header>
+
+    <main>
+      <section
+        class="ph"
+        id="blogHero"
+        style="--ph-img: url(&quot;assets/blog-hero.webp&quot;)"
+      >
+        <div class="wrap ph-in">
+          <h1>Blog &amp; Insights</h1>
+          <p>
+            News, policy briefs, and the future of electric mobility in Africa.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="band-l fu"
+        id="blogList"
+        style="padding-top: 60px; padding-bottom: 100px"
+      >
+        <div class="wrap">
+          <div class="svc-grid" id="blog-grid"></div>
+        </div>
+      </section>
+
+      <!-- In-page Article Reader (header + footer stay visible) -->
+      <section class="article-view" id="articleView" hidden>
+        <div class="wrap">
+          <button class="back-btn" id="backBtn">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+            Back to all articles
+          </button>
+          <img class="blog-cover-lg" src="" alt="" id="dlgCover" />
+          <div class="blog-meta">
+            <span class="blog-cat" id="dlgCat"></span>
+            <span class="blog-date" id="dlgDate"></span>
+          </div>
+          <h2 id="dlgTitle"></h2>
+          <div class="blog-body" id="dlgBody"></div>
+
+          <!-- Comments & Discussion Section -->
+          <div class="comments-section">
+            <h3>Discussion</h3>
+            <div id="commentsList" class="comments-list">
+              <p>Loading comments...</p>
+            </div>
+
+            <form id="commentForm" class="comment-form">
+              <h4>Leave a comment</h4>
+              <label for="c-name">Name</label>
+              <input
+                type="text"
+                id="c-name"
+                name="name"
+                required
+                maxlength="50"
+                placeholder="Your name"
+              />
+
+              <label for="c-comment">Comment</label>
+              <textarea
+                id="c-comment"
+                name="comment"
+                required
+                maxlength="1000"
+                rows="4"
+                placeholder="Share your thoughts..."
+              ></textarea>
+
+              <!-- Honeypot: Hidden from humans, filled by spam bots -->
+              <input
+                type="text"
+                name="website"
+                class="hp"
+                tabindex="-1"
+                autocomplete="off"
+              />
+
+              <button
+                type="submit"
+                class="btn"
+                style="
+                  background: var(--red);
+                  color: #fff;
+                  border: none;
+                  padding: 12px 24px;
+                  border-radius: 4px;
+                  cursor: pointer;
+                  font-weight: 700;
+                "
+              >
+                Post Comment
+              </button>
+              <p id="commentStatus" class="comment-status"></p>
+            </form>
+
+            <div class="wa-discuss">
+              <p>Prefer to chat directly with our team?</p>
+              <a
+                id="waDiscussBtn"
+                href="#"
+                target="_blank"
+                class="btn"
+                style="
+                  background: #25d366;
+                  color: #fff;
+                  text-decoration: none;
+                  padding: 12px 24px;
+                  border-radius: 4px;
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  font-weight: 700;
+                "
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path
+                    d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"
+                  />
+                </svg>
+                Discuss on WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="ct">
+      <div class="wrap ct-grid">
+        <h2 class="fly-up">Contact</h2>
+        <p class="fly-up">
+          Block 8, Plot 5A, Wumego Crescent, off Christ Avenue, Lekki Phase 1,
+          Lagos, Nigeria.
+        </p>
+        <div class="fly-up">
+          <a class="mail" href="mailto:hello@evworldafrica.com"
+            >hello@evworldafrica.com</a
+          >
+          <p>+234 (812) 515-6465<br />+234 (708) 774-2154</p>
+        </div>
+        <div class="fly-up">
+          <p class="soc-t">Socials</p>
+          <div class="socs">
+            <a
+              href="https://www.linkedin.com/company/evworldafrica"
+              target="_blank"
+              rel="noopener"
+              aria-label="LinkedIn"
+              ><svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path
+                  d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.2 8h4.6v14.8H.2zM8.2 8h4.4v2h.06c.61-1.16 2.1-2.38 4.33-2.38 4.63 0 5.48 3.05 5.48 7.02v8.16h-4.6v-7.24c0-1.72-.03-3.94-2.4-3.94-2.4 0-2.77 1.87-2.77 3.81v7.37H8.2z"
+                /></svg
+            ></a>
+            <a
+              href="https://www.instagram.com/evworldafrica/"
+              target="_blank"
+              rel="noopener"
+              aria-label="Instagram"
+              ><svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <path d="M17.5 6.5h.01" /></svg
+            ></a>
+            <a
+              href="https://x.com/evworldafrica"
+              target="_blank"
+              rel="noopener"
+              aria-label="X"
+              ><svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path
+                  d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+                /></svg
+            ></a>
+            <a
+              href="https://www.youtube.com/@evworldafrica"
+              target="_blank"
+              rel="noopener"
+              aria-label="YouTube"
+              ><svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path
+                  d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12z"
+                /></svg
+            ></a>
+            <a
+              href="https://www.facebook.com/evworldafrica"
+              target="_blank"
+              rel="noopener"
+              aria-label="Facebook"
+              ><svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path
+                  d="M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.25-1.5 1.55-1.5h1.65V3.6c-.3-.04-1.3-.13-2.45-.13-2.4 0-4.05 1.47-4.05 4.17V9.9H7.5V13h2.7v8z"
+                /></svg
+            ></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="ft">
+      <div class="wrap">
+        <p class="fly-up">
+          &copy; <span id="yr">2026</span> EV World Africa. All rights reserved.
+        </p>
+        <p class="fly-up">
+          <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp;
+          <a href="terms.html">Terms</a>
+        </p>
+      </div>
+    </footer>
+
+    <div
+      class="wa-panel"
+      id="waPanel"
+      role="dialog"
+      aria-label="Chat on WhatsApp"
+    >
+      <header>Start a Conversation</header>
+      <p>
+        Hi! Click one of our members below to chat on <b>WhatsApp</b>. The team
+        typically replies in a few minutes.
+      </p>
+      <a
+        class="wa-row"
+        href="https://wa.me/2348125156465?text=Hello%20EV%20World%20Africa%2C%20I%20need%20support."
+        target="_blank"
+        rel="noopener"
+        ><span class="av">S</span> Support Team</a
+      >
+      <a
+        class="wa-row"
+        href="https://wa.me/2348125156465?text=Hello%2C%20I%20would%20like%20to%20book%20a%20test%20drive."
+        target="_blank"
+        rel="noopener"
+        ><span class="av">T</span> Test Drive</a
+      >
+    </div>
+    <div class="wa">
+      <div class="wa-tip">Need Help?<b>Chat with us</b></div>
+      <button class="wa-btn" id="waBtn" aria-label="Chat on WhatsApp">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"
+          />
+        </svg>
+      </button>
+    </div>
+
+    <script src="ev-script.js"></script>
+  </body>
+</html>

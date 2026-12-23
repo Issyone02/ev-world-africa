@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Admin Dashboard | EV World Africa</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="ev-style.css" />
+  </head>
+  <body class="adm-body">
+    <!-- ===== LOGIN ===== -->
+    <div id="loginScreen" class="adm-login">
+      <div class="adm-login-card">
+        <div class="adm-brand">
+          <svg viewBox="0 0 66 40" fill="currentColor">
+            <path d="M22 4H8L2 36h14l2-8H10l2-8h8l2-8h-8l1-4h9z" />
+            <path d="M30 4h9l-4 20 10-20h9L40 36h-9z" /></svg
+          ><b>EV WORLD<br />AFRICA</b>
+        </div>
+        <h1>Admin Dashboard</h1>
+        <p class="adm-sub">Sign in to manage site content.</p>
+        <form id="loginForm">
+          <label
+            >Email<input
+              type="email"
+              id="loginEmail"
+              required
+              autocomplete="username"
+          /></label>
+          <label
+            >Password<input
+              type="password"
+              id="loginPass"
+              required
+              autocomplete="current-password"
+          /></label>
+          <button type="submit" class="btn" id="loginBtn">Sign In</button>
+          <p id="loginMsg" class="adm-msg"></p>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="dash" class="adm-dash" hidden>
+      <header class="adm-top">
+        <div class="adm-brand">
+          <svg viewBox="0 0 66 40" fill="currentColor">
+            <path d="M22 4H8L2 36h14l2-8H10l2-8h8l2-8h-8l1-4h9z" />
+            <path d="M30 4h9l-4 20 10-20h9L40 36h-9z" /></svg
+          ><b>ADMIN</b>
+        </div>
+        <div class="adm-top-right">
+          <span id="admUser" class="adm-user"></span>
+          <button id="logoutBtn" class="adm-logout">Sign Out</button>
+          <a href="ev-index.html" target="_blank" class="adm-view"
+            >View Site ↗</a
+          >
+        </div>
+      </header>
+
+      <nav class="adm-tabs">
+        <button class="adm-tab active" data-tab="overview">Overview</button>
+        <button class="adm-tab" data-tab="posts">Blog Posts</button>
+        <button class="adm-tab" data-tab="comments">Comments</button>
+        <button class="adm-tab" data-tab="testimonials">Testimonials</button>
+        <button class="adm-tab" data-tab="gallery">Gallery</button>
+        <button class="adm-tab" data-tab="applications">Applications</button>
+        <button class="adm-tab" data-tab="jobs">Jobs</button>
+        <button class="adm-tab" data-tab="messages">Messages</button>
+      </nav>
+
+      <main class="adm-main">
+        <!-- OVERVIEW -->
+        <section class="adm-panel active" id="panel-overview">
+          <div class="adm-stats" id="admStats"></div>
+          <div class="adm-note">
+            💡 Tip: use the tabs above to add, edit, or delete content. Changes
+            appear on the live site immediately. The developer can also edit
+            everything directly in Supabase Studio.
+          </div>
+        </section>
+
+        <!-- POSTS -->
+        <section class="adm-panel" id="panel-posts">
+          <div class="adm-head">
+            <h2>Blog Posts</h2>
+            <button class="btn adm-add" id="addPostBtn">+ New Post</button>
+          </div>
+          <div class="adm-list" id="postList"></div>
+        </section>
+
+        <!-- COMMENTS -->
+        <section class="adm-panel" id="panel-comments">
+          <div class="adm-head">
+            <h2>Blog Comments</h2>
+            <p class="adm-hint">
+              Approve comments to publish them. Unapproved are hidden from
+              visitors.
+            </p>
+          </div>
+          <div class="adm-list" id="commentList"></div>
+        </section>
+
+        <!-- TESTIMONIALS -->
+        <section class="adm-panel" id="panel-testimonials">
+          <div class="adm-head">
+            <h2>Testimonials</h2>
+            <button class="btn adm-add" id="addTsBtn">+ New Testimonial</button>
+          </div>
+          <div class="adm-list" id="tsList"></div>
+        </section>
+
+        <!-- GALLERY -->
+        <section class="adm-panel" id="panel-gallery">
+          <div class="adm-head">
+            <h2>Gallery</h2>
+            <button class="btn adm-add" id="addGalBtn">+ New Photo</button>
+          </div>
+          <div class="adm-list" id="galList"></div>
+        </section>
+
+        <!-- APPLICATIONS -->
+        <section class="adm-panel" id="panel-applications">
+          <div class="adm-head">
+            <h2>Job Applications</h2>
+            <p class="adm-hint">
+              Applications submitted from the Careers page.
+            </p>
+          </div>
+          <div class="adm-list" id="appList"></div>
+        </section>
+
+        <!-- JOBS -->
+        <section class="adm-panel" id="panel-jobs">
+          <div class="adm-head">
+            <h2>Job Openings</h2>
+            <button class="btn adm-add" id="addJobBtn">+ New Job</button>
+          </div>
+          <div class="adm-list" id="jobList"></div>
+        </section>
+
+        <!-- MESSAGES -->
+        <section class="adm-panel" id="panel-messages">
+          <div class="adm-head">
+            <h2>Contact Messages</h2>
+            <p class="adm-hint">
+              Enquiries submitted from the Contact page. Click "Mark Read" to
+              clear the unread badge.
+            </p>
+          </div>
+          <div class="adm-list" id="messageList"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ===== EDIT MODAL (shared by all editors) ===== -->
+    <dialog class="adm-edit" id="editDlg">
+      <div class="adm-edit-card">
+        <button class="adm-edit-close" id="editClose" aria-label="Close">
+          &times;
+        </button>
+        <h3 id="editTitle">Edit</h3>
+        <form id="editForm" class="adm-form"></form>
+      </div>
+    </dialog>
+
+    <script src="admin.js"></script>
+  </body>
+</html>
