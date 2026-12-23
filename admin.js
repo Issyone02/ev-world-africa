@@ -12,6 +12,35 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 
 let TOKEN = localStorage.getItem(CFG.tokenKey) || "";
 
+/* ---- Audit Logger ---- */
+async function logAction(actionType, targetTable = null, targetId = null, details = {}) {
+  if (!TOKEN) return;
+  const payload = {
+    user_email: localStorage.getItem(CFG.userKey) || 'unknown',
+    user_role: 'admin',
+    action_type: actionType,
+    target_table: targetTable,
+    target_id: targetId,
+    details: details
+  };
+  try {
+    await api('/rest/v1/admin_audit_logs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      headers: { Prefer: 'return=minimal' }
+    });
+  } catch (e) { console.error('Audit log failed:', e); }
+}
+
+/* Reads the true total from PostgREST's Content-Range header (no row limit) */
+async function countOf(path) {
+  const res = await fetch(CFG.url + path, {
+    headers: { apikey: CFG.key, Authorization: "Bearer " + TOKEN, Prefer: "count=exact" }
+  });
+  const cr = res.headers.get("content-range");
+  return cr ? parseInt(cr.split("/")[1]) : 0;
+}
+
 /* ---------- Auth ---------- */
 async function api(path, opts = {}) {
   const res = await fetch(CFG.url + path, {
@@ -38,6 +67,7 @@ async function login(email, password) {
   TOKEN = data.access_token;
   localStorage.setItem(CFG.tokenKey, TOKEN);
   localStorage.setItem(CFG.userKey, email);
+  await logAction("LOGIN_SUCCESS", null, null, { email });   // logged BEFORE dashboard loads
   enterDash(email);
 }
 function logout() {
@@ -60,21 +90,24 @@ $$(".adm-tab").forEach(t => t.addEventListener("click", () => {
   $$(".adm-panel").forEach(x => x.classList.remove("active"));
   t.classList.add("active");
   $("#panel-" + t.dataset.tab).classList.add("active");
+  if (t.dataset.tab === "audit") loadAuditLogs();
 }));
 
 /* ---------- Loaders ---------- */
 async function loadAll() {
-  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages();
+  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs();
 }
 async function loadStats() {
-  const [p, c, t, g, a, j, m] = await Promise.all([
-    api("/rest/v1/blog_posts?select=id", { headers: { Prefer: "count=exact", Range: "0-0" } }).then(r => r.length).catch(() => 0),
-    api("/rest/v1/blog_comments?select=id&approved=eq.false", { headers: { Prefer: "count=exact" } }).then(r => r.length).catch(() => 0),
-    api("/rest/v1/testimonials?select=id", { headers: { Prefer: "count=exact" } }).then(r => r.length).catch(() => 0),
-    api("/rest/v1/gallery?select=id", { headers: { Prefer: "count=exact" } }).then(r => r.length).catch(() => 0),
-    api("/rest/v1/job_applications?select=id", { headers: { Prefer: "count=exact" } }).then(r => r.length).catch(() => 0),
-    api("/rest/v1/jobs?select=id&active=eq.true", { headers: { Prefer: "count=exact" } }).then(r => r.length).catch(() => 0),
-    api("/rest/v1/contact_messages?select=id&is_read=eq.false", { headers: { Prefer: "count=exact" } }).then(r => r.length).catch(() => 0)
+  const [p, c, t, g, a, j, m, totalLogs, recent] = await Promise.all([
+    countOf("/rest/v1/blog_posts?select=id"),
+    countOf("/rest/v1/blog_comments?select=id&approved=eq.false"),
+    countOf("/rest/v1/testimonials?select=id"),
+    countOf("/rest/v1/gallery?select=id"),
+    countOf("/rest/v1/job_applications?select=id"),
+    countOf("/rest/v1/jobs?select=id&active=eq.true"),
+    countOf("/rest/v1/contact_messages?select=id&is_read=eq.false"),
+    countOf("/rest/v1/admin_audit_logs?select=id"),
+    api("/rest/v1/admin_audit_logs?select=action_type,user_email,created_at,target_table,target_id&order=created_at.desc&limit=6").catch(() => [])
   ]);
   $("#admStats").innerHTML = `
     <div class="adm-stat"><b>${p}</b><span>Blog Posts</span></div>
@@ -83,7 +116,18 @@ async function loadStats() {
     <div class="adm-stat"><b>${g}</b><span>Gallery Photos</span></div>
     <div class="adm-stat"><b>${a}</b><span>Job Applications</span></div>
     <div class="adm-stat"><b>${j}</b><span>Active Jobs</span></div>
-    <div class="adm-stat"><b>${m}</b><span>Unread Messages</span></div>`;
+    <div class="adm-stat"><b>${m}</b><span>Unread Messages</span></div>
+    <div class="adm-stat"><b>${totalLogs}</b><span>Audit Logs</span></div>`;
+  const recentEl = $("#admRecent");
+  if (recentEl) {
+    recentEl.innerHTML = (recent && recent.length) ? recent.map(r => `
+      <div class="adm-recent">
+        <span class="adm-recent-dot"></span>
+        <div><b>${esc(r.action_type)}</b>
+          <small>${esc(r.user_email)}${r.target_table ? " · " + esc(r.target_table) + (r.target_id ? " #" + r.target_id : "") : ""} · ${new Date(r.created_at).toLocaleString()}</small>
+        </div>
+      </div>`).join("") : `<p class="adm-empty">No activity yet.</p>`;
+  }
 }
 async function loadPosts() {
   const rows = await api("/rest/v1/blog_posts?select=*&order=created_at.desc");
@@ -136,11 +180,13 @@ async function loadApps() {
 /* ---------- Generic delete ---------- */
 async function delRow(table, id, listEl) {
   if (!confirm("Delete this item permanently?")) return;
+  await logAction("DELETE_ITEM", table, id, { listEl });
   await api(`/rest/v1/${table}?id=eq.${id}`, { method: "DELETE" });
   const fn = { postList: loadPosts, commentList: loadComments, tsList: loadTs, galList: loadGal, appList: loadApps }[listEl];
   fn(); loadStats();
 }
 async function toggleApprove(id, val) {
+  await logAction(val ? "APPROVE_COMMENT" : "UNAPPROVE_COMMENT", "blog_comments", id, { approved: val });
   await api(`/rest/v1/blog_comments?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ approved: val }) });
   loadComments(); loadStats();
 }
@@ -167,10 +213,13 @@ form.addEventListener("submit", async e => {
   if (data.rating) data.rating = parseInt(data.rating) || 5;
   if (data.published !== undefined) data.published = data.published === "true";
   if (data.active !== undefined) data.active = data.active === "true";
+  const verb = editing.id ? "UPDATE" : "CREATE";
   if (editing.id) {
     await api(`/rest/v1/${editing.table}?id=eq.${editing.id}`, { method: "PATCH", body: JSON.stringify(data) });
+    await logAction(`${verb}_${editing.table.toUpperCase()}`, editing.table, editing.id, data);
   } else {
-    await api(`/rest/v1/${editing.table}`, { method: "POST", body: JSON.stringify(data), headers: { Prefer: "return=minimal" } });
+    const created = await api(`/rest/v1/${editing.table}`, { method: "POST", body: JSON.stringify(data), headers: { Prefer: "return=representation" } });
+    await logAction(`${verb}_${editing.table.toUpperCase()}`, editing.table, created?.[0]?.id ?? null, data);
   }
   dlg.close(); loadAll();
 });
@@ -220,7 +269,10 @@ $("#loginForm").addEventListener("submit", async e => {
   catch (err) { msg.textContent = "⚠ " + err.message; msg.className = "adm-msg err"; }
   finally { btn.disabled = false; btn.textContent = "Sign In"; }
 });
-$("#logoutBtn").onclick = logout;
+$("#logoutBtn").onclick = async () => {
+  await logAction("LOGOUT", null, null, {});   // TOKEN still valid here
+  logout();
+};
 
 /* ---------- Auto-login if session exists ---------- */
 if (TOKEN) {
@@ -277,10 +329,25 @@ async function loadMessages() {
 }
 
 async function toggleRead(id, val) {
+  await logAction(val ? "MARK_MESSAGE_READ" : "MARK_MESSAGE_UNREAD", "contact_messages", id, { is_read: val });
   await api(`/rest/v1/contact_messages?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ is_read: val }) });
   loadMessages(); loadStats();
 }
 
+
+async function loadAuditLogs() {
+  const rows = await api("/rest/v1/admin_audit_logs?select=*&order=created_at.desc&limit=50");
+  $("#auditList").innerHTML = rows.length ? rows.map(r => `
+    <div class="adm-row">
+      <div class="adm-row-main">
+        <b>${esc(r.action_type)}</b>
+        <small>${esc(r.user_email)} · ${new Date(r.created_at).toLocaleString()}</small>
+        ${r.target_table ? `<p>Table: <code>${r.target_table}</code> | ID: ${r.target_id}</p>` : ''}
+        ${r.details && Object.keys(r.details).length ? `<pre style="background:#f4f4f4;padding:8px;border-radius:4px;font-size:0.8rem;margin-top:6px;">${JSON.stringify(r.details, null, 2)}</pre>` : ''}
+      </div>
+    </div>
+  `).join("") : `<p class="adm-empty">No audit logs found.</p>`;
+}
 
 /* ---- Admin Mobile Menu Toggle ---- */
 const admMb = document.getElementById('admMb');
@@ -299,84 +366,3 @@ if (admMb && admTop) {
   });
 }
 
-/* ---- AUDIT LOG SYSTEM ---- */
-
-// Helper function to log actions securely
-async function logAction(actionType, targetTable = null, targetId = null, details = {}) {
-    if (!TOKEN) return; 
-    
-    const payload = {
-        user_email: localStorage.getItem(CFG.userKey) || 'unknown',
-        user_role: 'admin',
-        action_type: actionType,
-        target_table: targetTable,
-        target_id: targetId,
-        details: details
-    };
-
-    try {
-        await api('/rest/v1/admin_audit_logs', { 
-            method: 'POST', 
-            body: JSON.stringify(payload),
-            headers: { Prefer: 'return=minimal' } 
-        });
-    } catch (e) { console.error('Audit log failed:', e); }
-}
-
-// INTEGRATE INTO EXISTING FUNCTIONS:
-
-// 1. Login Success
-const originalLogin = login; // Preserve reference if needed, or just add inside existing login()
-// Inside your existing successful login block, add:
-// await logAction('LOGIN_SUCCESS', null, null, { ip: 'client-side' });
-
-// 2. Logout
-const originalLogout = logout;
-// Inside your existing logout() function, add at the top:
-// await logAction('LOGOUT', null, null, {});
-
-// 3. Generic Delete Action
-const originalDelRow = delRow;
-delRow = async function(table, id, listEl) {
-    await logAction('DELETE_ITEM', table, id, { confirmed: true });
-    return originalDelRow(table, id, listEl);
-};
-
-// 4. Generic Toggle Approve/Read Actions
-const originalToggleApprove = toggleApprove;
-toggleApprove = async function(id, val) {
-    await logAction('MODERATE_COMMENT', 'blog_comments', id, { approved: val });
-    return originalToggleApprove(id, val);
-};
-
-// 5. Form Submissions (Posts, Jobs, Testimonials, Gallery)
-// Find your form submit handler: form.addEventListener('submit', ...)
-// After successful POST/PATCH, add:
-/*
-if (editing.id) {
-    await logAction(`UPDATE_${table.toUpperCase().slice(0,-1)}`, editing.table, editing.id, data);
-} else {
-    // For new items, we need the ID. If using 'return=representation', get it from res.
-    // Otherwise log as CREATE without ID or fetch last inserted.
-    await logAction(`CREATE_${table.toUpperCase().slice(0,-1)}`, editing.table, null, data);
-}
-*/
-
-// 6. Load Audit Logs Tab
-async function loadAuditLogs() {
-    const rows = await api("/rest/v1/admin_audit_logs?select=*&order=created_at.desc&limit=50");
-    
-    $("#auditList").innerHTML = rows.length ? rows.map(r => `
-        <div class="adm-row">
-            <div class="adm-row-main">
-                <b>${esc(r.action_type)}</b> 
-                <small>${esc(r.user_email)} · ${new Date(r.created_at).toLocaleString()}</small>
-                ${r.target_table ? `<p>Table: <code>${r.target_table}</code> | ID: ${r.target_id}</p>` : ''}
-                ${r.details && Object.keys(r.details).length ? `<pre style="background:#f4f4f4;padding:8px;border-radius:4px;font-size:0.8rem;margin-top:6px;">${JSON.stringify(r.details, null, 2)}</pre>` : ''}
-            </div>
-        </div>
-    `).join("") : `<p class="adm-empty">No audit logs found.</p>`;
-}
-
-// Add loadAuditLogs() to your loadAll() function
-// loadAll = async () => { loadStats(); ... loadAuditLogs(); };
