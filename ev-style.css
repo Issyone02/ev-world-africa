@@ -202,6 +202,7 @@ h3 {
   .li-dd.open .dd {
     visibility: visible;
     max-height: 400px;
+    padding: 6px 0;
   }
   .li-dd:hover .dd {
     opacity: 1;
@@ -209,6 +210,10 @@ h3 {
   }
   .dd a {
     color: #ffd9d9;
+    padding: 12px 20px;
+  }
+  .dd a:hover {
+    background: #00000020;
   }
 }
 
@@ -3905,5 +3910,70 @@ dialog.adm-edit::backdrop {
 @media (max-width: 600px) {
   .legal-content {
     padding: 40px 0 60px;
+  }
+}
+
+/* ---- Mobile Layout Fixes ---- */
+@media (max-width: 700px) {
+  /* Force all sections to full width */
+  .hero,
+  .ph,
+  .band-l,
+  .band-d,
+  .band-g,
+  .split,
+  .why,
+  .ct,
+  .ft {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Fix hero content */
+  .hero-in,
+  .ph-in {
+    padding-left: max(20px, 4vw) !important;
+    padding-right: max(20px, 4vw) !important;
+    width: 100% !important;
+  }
+
+  /* Fix grid layouts */
+  .grid,
+  .svc-grid,
+  .team-grid,
+  .ts-grid,
+  .focus-grid,
+  .ab-grid,
+  .vm-grid,
+  .why-grid,
+  .contact-grid,
+  .ct-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Fix split sections */
+  .split {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Prevent horizontal scroll */
+  body,
+  html {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+  }
+
+  /* Fix images and videos */
+  img,
+  video,
+  iframe {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* Fix the wrap container */
+  .wrap {
+    padding-left: max(16px, 4vw) !important;
+    padding-right: max(16px, 4vw) !important;
   }
 }

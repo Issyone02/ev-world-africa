@@ -21,10 +21,33 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$$(".li-dd.open").forEach(li=>li.classList.remove("open"));});
 
-/* Mobile menu */
-$("#mb").addEventListener("click",()=>{
-  const o=$("#hd").classList.toggle("m-open");
-  $("#mb").setAttribute("aria-expanded",String(o));
+/* Mobile menu toggle */
+$("#mb").addEventListener("click", e => {
+  e.stopPropagation();
+  $("#hd").classList.toggle("m-open");
+  const open = $("#hd").classList.contains("m-open");
+  $("#mb").setAttribute("aria-expanded", open);
+});
+
+/* Mobile dropdown toggle — works for ALL dropdowns (About Us, Services, etc.) */
+$$(".dbtn").forEach(btn => {
+  btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const li = btn.closest(".li-dd");
+    if (!li) return;
+    const isOpen = li.classList.contains("open");
+    // Close all other dropdowns first
+    $$(".li-dd.open").forEach(other => {
+      if (other !== li) {
+        other.classList.remove("open");
+        const otherBtn = $(".dbtn", other);
+        if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+    // Toggle this one
+    li.classList.toggle("open");
+    btn.setAttribute("aria-expanded", !isOpen);
+  });
 });
 
 /* FAQ accordion */
