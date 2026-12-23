@@ -4078,6 +4078,16 @@ dialog.adm-edit::backdrop {
   padding: 8px;
 }
 
+/* ---- Admin Mobile Fixes ---- */
+.adm-mb {
+  display: none;
+  background: transparent;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+  padding: 8px;
+}
+
 @media (max-width: 768px) {
   /* Show hamburger, hide right controls by default */
   .adm-mb {
@@ -4103,17 +4113,33 @@ dialog.adm-edit::backdrop {
     display: flex;
   }
 
-  /* Make tabs scrollable horizontally */
+  /* FIX: Robust Horizontal Scrolling for Tabs */
   .adm-tabs {
-    overflow-x: auto;
-    white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 0;
+    display: flex !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    -webkit-overflow-scrolling: touch; /* Smooth iOS scrolling */
+    scrollbar-width: none; /* Hide scrollbar Firefox */
+    -ms-overflow-style: none; /* Hide scrollbar IE/Edge */
+    padding: 0 10px; /* Prevent first/last tab from touching edge */
+    gap: 0;
+  }
+
+  /* Hide scrollbar Chrome/Safari */
+  .adm-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .adm-tab {
+    flex-shrink: 0 !important; /* Prevent tabs from squishing */
+    padding: 14px 20px !important;
+    font-size: 15px !important;
+    border-bottom: 3px solid transparent;
   }
 
   /* Adjust stat cards for small screens */
   .adm-stats {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, 1fr) !important;
     gap: 12px;
   }
   .adm-stat b {
