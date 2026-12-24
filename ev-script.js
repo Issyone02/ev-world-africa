@@ -1015,5 +1015,34 @@ if (contactForm) {
   });
 }
 
+/* ---- 2025 Impact count-up (guarded, idempotent) ---- */
+(function () {
+  const nums = $$(".st-n[data-count]");
+  if (!nums.length) return;
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  const run = el => {
+    const target = parseInt(el.dataset.count, 10) || 0;
+    const suffix = el.dataset.suffix || "";
+    const dur = 1800;
+    let start = null;
+    const tick = ts => {
+      if (!start) start = ts;
+      const p = Math.min((ts - start) / dur, 1);
+      el.textContent = Math.floor(ease(p) * target) + (p === 1 ? suffix : "");
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  if (calm || !("IntersectionObserver" in window)) {
+    nums.forEach(el => { el.textContent = (el.dataset.count || "0") + (el.dataset.suffix || ""); });
+    return;
+  }
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { run(e.target); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.4 });
+  nums.forEach(el => io.observe(el));
+})();
 /* Footer year */
 $("#yr").textContent=new Date().getFullYear();

@@ -4345,3 +4345,79 @@ dialog.adm-edit::backdrop {
     font-size: 1.1rem;
   }
 }
+
+/* ---- 2025 Impact stats (homepage) ---- */
+.st-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.st-n {
+  font-variant-numeric: tabular-nums;
+}
+/* ---- Highlight cards: red icon circle, grey on hover (matches brand) ---- */
+.card-l .si {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+  transition: background 0.65s;
+}
+.card-l:hover .si {
+  background: #6f6f6f;
+}
+.card-l .si svg {
+  stroke: #fff !important;
+  fill: none !important;
+}
+.card-l:hover .si svg {
+  stroke: #fff !important;
+}
+.card-l h3 {
+  color: #111;
+  margin-bottom: 10px;
+}
+.card-l b {
+  color: var(--red);
+} /* ---- 2025 Impact stats (homepage) ---- */
+.st-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.st-n {
+  font-variant-numeric: tabular-nums;
+}
+/* ---- Highlight cards: red icon circle, grey on hover (matches brand) ---- */
+.card-l .si {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+  transition: background 0.65s;
+}
+.card-l:hover .si {
+  background: #6f6f6f;
+}
+.card-l .si svg {
+  stroke: #fff !important;
+  fill: none !important;
+}
+.card-l:hover .si svg {
+  stroke: #fff !important;
+}
+.card-l h3 {
+  color: #111;
+  margin-bottom: 10px;
+}
+.card-l b {
+  color: var(--red);
+}
