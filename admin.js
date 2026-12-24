@@ -120,13 +120,16 @@ async function loadStats() {
     <div class="adm-stat"><b>${totalLogs}</b><span>Audit Logs</span></div>`;
   const recentEl = $("#admRecent");
   if (recentEl) {
-    recentEl.innerHTML = (recent && recent.length) ? recent.map(r => `
-      <div class="adm-recent">
+    recentEl.innerHTML = (recent && recent.length) ? recent.map(r => {
+      const h = humanizeAction({ ...r, details: {} });
+      return `
+      <div class="adm-recent t-${h.tone}">
         <span class="adm-recent-dot"></span>
-        <div><b>${esc(r.action_type)}</b>
-          <small>${esc(r.user_email)}${r.target_table ? " · " + esc(r.target_table) + (r.target_id ? " #" + r.target_id : "") : ""} · ${new Date(r.created_at).toLocaleString()}</small>
+        <div><b>${esc(h.sentence)}${h.context ? ` ${esc(h.context)}` : ""}</b>
+          <small>${esc(r.user_email)} · ${new Date(r.created_at).toLocaleString()}</small>
         </div>
-      </div>`).join("") : `<p class="adm-empty">No activity yet.</p>`;
+      </div>`;
+    }).join("") : `<p class="adm-empty">No activity yet.</p>`;
   }
 }
 async function loadPosts() {
@@ -335,18 +338,119 @@ async function toggleRead(id, val) {
 }
 
 
+/* ---- Human-readable audit renderer ---- */
+const TABLE_NOUN = {
+  blog_posts: "blog post", jobs: "job opening", testimonials: "testimonial",
+  gallery: "gallery photo", blog_comments: "blog comment",
+  contact_messages: "contact message", job_applications: "job application"
+};
+const ACTION_META = {
+  LOGIN_SUCCESS:     { verb: "Signed in to the admin dashboard", icon: "🔑", tone: "auth" },
+  LOGOUT:            { verb: "Signed out of the admin dashboard", icon: "🚪", tone: "auth" },
+  DELETE_ITEM:       { verb: "Deleted a", icon: "🗑️", tone: "delete" },
+  APPROVE_COMMENT:   { verb: "Approved a blog comment — it is now visible on the site", icon: "✅", tone: "mod" },
+  UNAPPROVE_COMMENT: { verb: "Hid a blog comment from the site", icon: "🚫", tone: "mod" },
+  MARK_MESSAGE_READ:   { verb: "Marked a contact message as read", icon: "✉️", tone: "mod" },
+  MARK_MESSAGE_UNREAD: { verb: "Marked a contact message as unread", icon: "✉️", tone: "mod" }
+};
+
+function subjectOf(d) {
+  if (!d) return "";
+  return d.title || d.name || d.caption || d.role || d.email || "";
+}
+
+function humanizeAction(r) {
+  const d = r.details || {};
+  const table = r.target_table;
+  const noun = table ? (TABLE_NOUN[table] || table.replace(/_/g, " ")) : "";
+  let verb, icon, tone;
+
+  if (ACTION_META[r.action_type]) {
+    ({ verb, icon, tone } = ACTION_META[r.action_type]);
+  } else if (r.action_type.startsWith("CREATE_")) {
+    verb = "Created a new " + noun; icon = "➕"; tone = "create";
+  } else if (r.action_type.startsWith("UPDATE_")) {
+    verb = "Updated a " + noun; icon = "✏️"; tone = "update";
+  } else {
+    verb = r.action_type.replace(/_/g, " ").toLowerCase(); icon = "•"; tone = "mod";
+  }
+
+  // DELETE_ITEM needs the noun appended
+  let sentence = verb;
+  if (r.action_type === "DELETE_ITEM") sentence = verb + " " + noun;
+
+  // Subject context (e.g. the post title)
+  const subj = subjectOf(d);
+  let context = "";
+  if (subj) context = `“${subj}”`;
+  else if (r.target_id && r.action_type === "DELETE_ITEM") context = `Record #${r.target_id}`;
+
+  return { sentence, icon, tone, context };
+}
+
+/* Smooth open/close animation for <details> */
+function animateDetails(details, content) {
+  const dur = 280;
+  if (!details.open) {
+    // OPEN: reveal first so we can measure, then grow
+    details.open = true;
+    const end = content.scrollHeight;
+    content.style.overflow = "hidden";
+    content.style.height = "0px";
+    content.style.opacity = "0";
+    requestAnimationFrame(() => {
+      content.style.transition = `height ${dur}ms cubic-bezier(.2,.8,.2,1), opacity ${dur}ms ease`;
+      content.style.height = end + "px";
+      content.style.opacity = "1";
+    });
+    setTimeout(() => {
+      content.style.height = "";
+      content.style.overflow = "";
+      content.style.transition = "";
+    }, dur);
+  } else {
+    // CLOSE: shrink to 0, then hide
+    const start = content.scrollHeight;
+    content.style.overflow = "hidden";
+    content.style.height = start + "px";
+    requestAnimationFrame(() => {
+      content.style.transition = `height ${dur}ms cubic-bezier(.2,.8,.2,1), opacity ${dur}ms ease`;
+      content.style.height = "0px";
+      content.style.opacity = "0";
+    });
+    setTimeout(() => {
+      details.open = false;
+      content.style.height = "";
+      content.style.overflow = "";
+      content.style.transition = "";
+      content.style.opacity = "";
+    }, dur);
+  }
+}
+
 async function loadAuditLogs() {
   const rows = await api("/rest/v1/admin_audit_logs?select=*&order=created_at.desc&limit=50");
-  $("#auditList").innerHTML = rows.length ? rows.map(r => `
-    <div class="adm-row">
-      <div class="adm-row-main">
-        <b>${esc(r.action_type)}</b>
-        <small>${esc(r.user_email)} · ${new Date(r.created_at).toLocaleString()}</small>
-        ${r.target_table ? `<p>Table: <code>${r.target_table}</code> | ID: ${r.target_id}</p>` : ''}
-        ${r.details && Object.keys(r.details).length ? `<pre style="background:#f4f4f4;padding:8px;border-radius:4px;font-size:0.8rem;margin-top:6px;">${JSON.stringify(r.details, null, 2)}</pre>` : ''}
+  $("#auditList").innerHTML = rows.length ? rows.map(r => {
+    const h = humanizeAction(r);
+    return `
+    <div class="adm-audit t-${h.tone}">
+      <div class="adm-audit-icon">${h.icon}</div>
+      <div class="adm-audit-body">
+        <div class="adm-audit-sentence">${esc(h.sentence)}${h.context ? ` <span class="adm-audit-ctx">${esc(h.context)}</span>` : ""}</div>
+        <div class="adm-audit-meta">by <b>${esc(r.user_email)}</b> · ${new Date(r.created_at).toLocaleString()}</div>
+        <details class="adm-audit-details"><summary>View technical details</summary>
+          <div class="adm-audit-content"><pre>${JSON.stringify({ action: r.action_type, table: r.target_table, id: r.target_id, ...r.details }, null, 2)}</pre></div>
+        </details>
       </div>
-    </div>
-  `).join("") : `<p class="adm-empty">No audit logs found.</p>`;
+    </div>`;
+  }).join("") : `<p class="adm-empty">No audit logs found.</p>`;
+
+  // Wire the fade animation onto every disclosure
+  $$("#auditList .adm-audit-details").forEach(d => {
+    const s = d.querySelector("summary");
+    const c = d.querySelector(".adm-audit-content");
+    if (s && c) s.addEventListener("click", e => { e.preventDefault(); animateDetails(d, c); });
+  });
 }
 
 /* ---- Admin Mobile Menu Toggle ---- */

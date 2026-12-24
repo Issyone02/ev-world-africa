@@ -4197,3 +4197,151 @@ dialog.adm-edit::backdrop {
   flex: none;
   box-shadow: 0 0 0 4px #c5000022;
 }
+
+/* ---- Human-readable audit log rows (compact 2-column grid) ---- */
+#auditList {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.adm-audit {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--mut);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  transition:
+    box-shadow 0.3s,
+    transform 0.3s;
+}
+.adm-audit:hover {
+  box-shadow: 0 6px 18px #00000012;
+  transform: translateY(-2px);
+}
+.adm-audit-icon {
+  font-size: 1.2rem;
+  line-height: 1;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f2f2f2;
+  display: grid;
+  place-items: center;
+}
+.adm-audit-body {
+  flex: 1;
+  min-width: 0;
+}
+.adm-audit-sentence {
+  color: #111;
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+.adm-audit-ctx {
+  color: var(--red);
+  font-weight: 700;
+}
+.adm-audit-meta {
+  color: var(--mut);
+  font-size: 0.82rem;
+  margin-top: 3px;
+}
+.adm-audit-meta b {
+  color: #333;
+  font-weight: 600;
+}
+.adm-audit-details {
+  margin-top: 6px;
+}
+.adm-audit-details summary {
+  cursor: pointer;
+  color: #888;
+  font-size: 0.75rem;
+  user-select: none;
+}
+.adm-audit-details summary:hover {
+  color: var(--red);
+}
+.adm-audit-content {
+  overflow: hidden;
+}
+.adm-audit-details pre {
+  background: #f4f4f4;
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  overflow-x: auto;
+  margin-top: 6px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  transition: opacity 0.2s ease;
+}
+
+/* Tone accents */
+.adm-audit.t-create {
+  border-left-color: #059669;
+}
+.adm-audit.t-create .adm-audit-icon {
+  background: #e6f7ef;
+}
+.adm-audit.t-update {
+  border-left-color: #d97706;
+}
+.adm-audit.t-update .adm-audit-icon {
+  background: #fef3e2;
+}
+.adm-audit.t-delete {
+  border-left-color: #dc2626;
+}
+.adm-audit.t-delete .adm-audit-icon {
+  background: #fdeaea;
+}
+.adm-audit.t-auth {
+  border-left-color: #2563eb;
+}
+.adm-audit.t-auth .adm-audit-icon {
+  background: #e8f0fe;
+}
+.adm-audit.t-mod {
+  border-left-color: #7c3aed;
+}
+.adm-audit.t-mod .adm-audit-icon {
+  background: #f1eafe;
+}
+.adm-recent.t-create .adm-recent-dot {
+  background: #059669;
+}
+.adm-recent.t-update .adm-recent-dot {
+  background: #d97706;
+}
+.adm-recent.t-delete .adm-recent-dot {
+  background: #dc2626;
+}
+.adm-recent.t-auth .adm-recent-dot {
+  background: #2563eb;
+}
+.adm-recent.t-mod .adm-recent-dot {
+  background: #7c3aed;
+}
+
+/* Responsive: single column on mobile */
+@media (max-width: 900px) {
+  #auditList {
+    grid-template-columns: 1fr;
+  }
+  .adm-audit {
+    padding: 12px;
+    gap: 10px;
+  }
+  .adm-audit-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 1.1rem;
+  }
+}
