@@ -1084,22 +1084,23 @@ $("#yr").textContent=new Date().getFullYear();
 })();
 
 /* 2) BLOG PAGE: if URL has ?post=…, open that article on load.
-      Guarded so it only acts where openBlogPost exists (blog.html). */
+   Uses the in-scope BLOG_SEED array directly (const is NOT on window). */
 (function deepLinkBlog(){
   if (typeof window.openBlogPost !== 'function') return;       // not the blog page
   const raw = new URLSearchParams(location.search).get('post');
   if (!raw) return;
 
-  const findLocal = () => {
-    const arr = window.BLOG_SEED || window.BLOG || window.BLOG_POSTS || window.blogPosts || [];
-    if (!Array.isArray(arr) || !arr.length) return null;
-    const dec = decodeURIComponent(raw);
-    return arr.find(p => p.slug === raw || p.title === dec || p.title === raw) || null;
-  };
+  const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const dec  = decodeURIComponent(raw);
+
+  // local array lives in this same script's scope
+  const LOCAL = (typeof BLOG_SEED !== 'undefined' && Array.isArray(BLOG_SEED)) ? BLOG_SEED : [];
+
+  const findLocal = () =>
+    LOCAL.find(p => p.slug === raw || norm(p.title) === norm(dec) || norm(p.title) === norm(raw)) || null;
 
   const findRemote = async () => {
-    if (!EV_CONFIG || !EV_CONFIG.supabaseUrl) return null;
-    const dec = decodeURIComponent(raw);
+    if (typeof EV_CONFIG === 'undefined' || !EV_CONFIG.supabaseUrl) return null;
     const q = `select=*&or=(slug.eq.${encodeURIComponent(raw)},title.eq.${encodeURIComponent(dec)})&limit=1`;
     try {
       const r = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?${q}`, {
@@ -1112,7 +1113,6 @@ $("#yr").textContent=new Date().getFullYear();
 
   const open = (post) => { if (post) { window.openBlogPost(post); history.replaceState(null,'',location.pathname); } };
 
-  // try local first (fast), retry a few times while posts load, then hit Supabase
   let tries = 0;
   const iv = setInterval(async () => {
     const local = findLocal();
@@ -1124,3 +1124,16 @@ $("#yr").textContent=new Date().getFullYear();
     }
   }, 150);
 })();
+
+/* 1b) HOMEPAGE: on click of a post's "Read More", go straight to that article.
+   Skipped on blog.html (which has #articleView), so it never double-handles. */
+document.addEventListener('click', function (e) {
+  if (document.getElementById('articleView')) return;          // we're on blog.html
+  const a = e.target.closest('a[href="blog.html"]');
+  if (!a) return;
+  const card = a.closest('.blog-card, .card-l, article');
+  const h = card && card.querySelector('h3');
+  if (!h) return;                                              // nav "Blog" link → normal nav
+  e.preventDefault();
+  location.href = 'blog.html?post=' + encodeURIComponent(h.textContent.trim());
+});
