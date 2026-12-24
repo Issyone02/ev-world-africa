@@ -4421,3 +4421,27 @@ dialog.adm-edit::backdrop {
 .card-l b {
   color: var(--red);
 }
+
+/* Fix testimonials mobile overflow */
+@media (max-width: 700px) {
+  .ts-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 24px 20px !important;
+  }
+
+  .ts-card p {
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    hyphens: auto !important;
+  }
+
+  .ts-who {
+    flex-wrap: wrap !important;
+  }
+
+  .ts-logo {
+    flex-shrink: 0 !important;
+  }
+}
