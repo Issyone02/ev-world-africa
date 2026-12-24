@@ -703,20 +703,32 @@ if (blogGrid) {
 }
 
 /* Open article in-page (header + footer stay visible) */
-window.openBlogPost = function (index) {
-  const post = BLOG_SEED[index];
+window.openBlogPost = function (postOrIndex) {
+  // Accept either a post object or an index number
+  let post;
+  if (typeof postOrIndex === 'number') {
+    post = BLOG_SEED[postOrIndex];
+  } else if (typeof postOrIndex === 'object' && postOrIndex !== null) {
+    post = postOrIndex;
+  } else {
+    return;
+  }
+  
   if (!post) return;
+  
   const cover = document.getElementById('dlgCover');
-  cover.src = post.cover; cover.alt = post.title;
-  document.getElementById('dlgCat').textContent = post.category;
-  document.getElementById('dlgDate').textContent = post.date;
-  document.getElementById('dlgTitle').textContent = post.title;
-  document.getElementById('dlgBody').innerHTML = post.content;
+  cover.src = post.cover || post.cover_url || '';
+  cover.alt = post.title;
+  document.getElementById('dlgCat').textContent = post.category || '';
+  document.getElementById('dlgDate').textContent = post.date || new Date(post.created_at).toLocaleDateString();
+  document.getElementById('dlgTitle').textContent = post.title || '';
+  document.getElementById('dlgBody').innerHTML = post.content || '';
+  
   if (blogHero) blogHero.hidden = true;
   if (blogList) blogList.hidden = true;
   if (articleView) articleView.hidden = false;
   window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
-  loadComments(post.title); // Load comments for this article
+  loadComments(post.title);
 };
 
 function closeArticle() {
@@ -1046,3 +1058,69 @@ if (contactForm) {
 })();
 /* Footer year */
 $("#yr").textContent=new Date().getFullYear();
+
+/* ============================================================
+   BLOG DEEP-LINK  —  homepage "Read More" → exact article
+   ============================================================ */
+
+/* 1) HOMEPAGE: upgrade every "blog.html" link to carry the post title.
+      Runs only where such links exist (the homepage blog section).
+      Works for both static HTML cards and JS-rendered cards. */
+(function upgradeHomeBlogLinks(){
+  const apply = () => {
+    document.querySelectorAll('a[href="blog.html"]').forEach(a => {
+      const card = a.closest('.blog-card, .card-l, article, .blog-info, .blog-foot');
+      if (!card) return;
+      const t = card.querySelector('h3, .blog-title, .blog-card h3');
+      if (!t) return;
+      const title = t.textContent.trim();
+      if (title) a.href = 'blog.html?post=' + encodeURIComponent(title);
+    });
+  };
+  apply();
+  // re-run shortly after in case cards are fetched asynchronously
+  setTimeout(apply, 800);
+  setTimeout(apply, 2000);
+})();
+
+/* 2) BLOG PAGE: if URL has ?post=…, open that article on load.
+      Guarded so it only acts where openBlogPost exists (blog.html). */
+(function deepLinkBlog(){
+  if (typeof window.openBlogPost !== 'function') return;       // not the blog page
+  const raw = new URLSearchParams(location.search).get('post');
+  if (!raw) return;
+
+  const findLocal = () => {
+    const arr = window.BLOG_SEED || window.BLOG || window.BLOG_POSTS || window.blogPosts || [];
+    if (!Array.isArray(arr) || !arr.length) return null;
+    const dec = decodeURIComponent(raw);
+    return arr.find(p => p.slug === raw || p.title === dec || p.title === raw) || null;
+  };
+
+  const findRemote = async () => {
+    if (!EV_CONFIG || !EV_CONFIG.supabaseUrl) return null;
+    const dec = decodeURIComponent(raw);
+    const q = `select=*&or=(slug.eq.${encodeURIComponent(raw)},title.eq.${encodeURIComponent(dec)})&limit=1`;
+    try {
+      const r = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?${q}`, {
+        headers: { apikey: EV_CONFIG.supabaseKey, Authorization: `Bearer ${EV_CONFIG.supabaseKey}` }
+      });
+      const d = await r.json();
+      return Array.isArray(d) && d.length ? d[0] : null;
+    } catch { return null; }
+  };
+
+  const open = (post) => { if (post) { window.openBlogPost(post); history.replaceState(null,'',location.pathname); } };
+
+  // try local first (fast), retry a few times while posts load, then hit Supabase
+  let tries = 0;
+  const iv = setInterval(async () => {
+    const local = findLocal();
+    if (local) { open(local); clearInterval(iv); return; }
+    if (++tries >= 12) {                       // ~1.8s of waiting
+      clearInterval(iv);
+      const remote = await findRemote();
+      if (remote) open(remote);
+    }
+  }, 150);
+})();
