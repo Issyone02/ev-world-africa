@@ -4424,24 +4424,49 @@ dialog.adm-edit::backdrop {
 
 /* Fix testimonials mobile overflow */
 @media (max-width: 700px) {
+  /* Fix testimonials carousel on mobile */
+  .ts-win {
+    overflow: hidden !important;
+    max-width: 100vw !important;
+  }
+
+  .ts-track {
+    flex-wrap: nowrap !important;
+  }
+
+  .ts-slide {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    padding: 0 16px !important;
+    box-sizing: border-box !important;
+  }
+
   .ts-card {
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
     padding: 24px 20px !important;
+    overflow: hidden !important;
   }
 
   .ts-card p {
     word-wrap: break-word !important;
     overflow-wrap: break-word !important;
     hyphens: auto !important;
+    line-height: 1.6 !important;
   }
 
   .ts-who {
     flex-wrap: wrap !important;
+    gap: 12px !important;
   }
 
   .ts-logo {
     flex-shrink: 0 !important;
+  }
+
+  .ts-who b,
+  .ts-who span {
+    word-break: break-word !important;
   }
 }
