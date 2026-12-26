@@ -194,10 +194,16 @@ if(stSec&&STATS.length){
 const initialsOf=n=>n.replace(/^(Mr\.?|Mrs\.?|Barr\.?|Dr\.?)\s+/,"").split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
 const STAR='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z"/></svg>';
 $$(".ts-sec").forEach(sec=>{
-  if(!TESTIMONIALS.length)return;
-  sec.hidden=false;
+  sec.hidden = false; // Always visible for anchor scrolling
+  if(!TESTIMONIALS.length) {
+    // Show empty state if no testimonials
+    const host = $(".ts-grid", sec);
+    if (host) host.innerHTML = '<p style="text-align:center;color:var(--mut);padding:40px;">No testimonials yet.</p>';
+    return;
+  }
   const lab=$(".lab-c",sec),sh=$(".sh-c",sec);
-  if(lab)lab.style.display="none";if(sh)sh.style.display="none";   /* heading moves to the left column, like live */
+  // Keep headings visible for better UX
+  // if(lab)lab.style.display="none";if(sh)sh.style.display="none";
   const host=$(".ts-grid",sec);
   const head=document.createElement("div");head.className="ts-head";
   head.append(Object.assign(document.createElement("h2"),{textContent:"Testimonials"}));
@@ -949,17 +955,131 @@ if (appView && appForm) {
       fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/testimonials?select=*&active=eq.true&order=created_at.desc`, { headers: { apikey: EV_CONFIG.supabaseKey } }).then(r => r.json()),
       fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/gallery?select=*&active=eq.true&order=created_at.desc`, { headers: { apikey: EV_CONFIG.supabaseKey } }).then(r => r.json())
     ]);
+    
+    // Update testimonials array and re-render sliders WITHOUT reloading
     if (Array.isArray(ts) && ts.length) {
       TESTIMONIALS.length = 0;
       ts.forEach(t => TESTIMONIALS.push([t.quote, t.name, t.role || "", t.logo_url || "", t.rating]));
-      // re-render testimonial sliders
-      $$(".ts-sec").forEach(sec => { sec.hidden = false; });
-      // trigger a rebuild by re-running the slider builder is complex; simplest: reload section
-      location.reload(); // safe one-time sync; remove in production if you prefer live update
+      
+      // Re-run the testimonial slider builder for each section
+      $$(".ts-sec").forEach(sec => {
+        sec.hidden = false; // Ensure visible for anchor scrolling
+        const host = $(".ts-grid", sec);
+        if (!host || !TESTIMONIALS.length) return;
+        
+        // Clear existing content
+        host.innerHTML = '';
+        
+        // Rebuild header
+        const head = document.createElement("div");
+        head.className = "ts-head";
+        head.append(Object.assign(document.createElement("h2"), { textContent: "Testimonials" }));
+        
+        // Rebuild track
+        const track = document.createElement("div");
+        track.className = "ts-track";
+        TESTIMONIALS.forEach(([q, n, r, lg, rt]) => {
+          const s = document.createElement("div");
+          s.className = "ts-slide";
+          const c = document.createElement("div");
+          c.className = "ts-card";
+          const stars = document.createElement("div");
+          stars.className = "ts-stars";
+          const rating = Math.max(1, Math.min(5, Math.round(rt || 5)));
+          stars.setAttribute("role", "img");
+          stars.setAttribute("aria-label", "Rated " + rating + " out of 5");
+          stars.innerHTML = STAR.repeat(rating);
+          c.append(stars, Object.assign(document.createElement("p"), { textContent: q }));
+          const who = document.createElement("div");
+          who.className = "ts-who";
+          const logo = document.createElement("div");
+          logo.className = "ts-logo";
+          const med = () => logo.append(Object.assign(document.createElement("div"), { className: "lg-in", textContent: initialsOf(n) }));
+          if (lg) {
+            const im = document.createElement("img");
+            im.src = lg;
+            im.alt = n + " logo";
+            im.loading = "lazy";
+            im.addEventListener("error", () => { im.remove(); med(); }, { once: true });
+            logo.append(im);
+          } else med();
+          const nm = document.createElement("div");
+          nm.append(Object.assign(document.createElement("b"), { textContent: n }));
+          if (r) nm.append(Object.assign(document.createElement("span"), { textContent: r }));
+          who.append(logo, nm);
+          c.append(who);
+          s.append(c);
+          track.append(s);
+        });
+        
+        const win = document.createElement("div");
+        win.className = "ts-win";
+        win.append(track);
+        const ctrl = document.createElement("div");
+        ctrl.className = "ts-ctrl";
+        const mk = d => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "ts-btn";
+          b.setAttribute("aria-label", d < 0 ? "Previous testimonials" : "Next testimonials");
+          b.innerHTML = d < 0 
+            ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>'
+            : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
+          return b;
+        };
+        const prev = mk(-1), next = mk(1);
+        ctrl.append(prev, next);
+        const car = document.createElement("div");
+        car.className = "ts-car";
+        car.append(win, ctrl);
+        host.replaceChildren(head, car);
+        
+        // Re-initialize carousel logic
+        let i = 0, tm;
+        const stepPx = () => {
+          const s = track.children[0];
+          if (!s) return 0;
+          const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 24;
+          return s.getBoundingClientRect().width + gap;
+        };
+        const maxI = () => Math.max(0, TESTIMONIALS.length - Math.max(1, Math.floor(win.clientWidth / stepPx())));
+        const go = k => {
+          const m = maxI();
+          i = k < 0 ? m : (k > m ? 0 : k);
+          track.style.transform = "translateX(-" + (i * stepPx()) + "px)";
+        };
+        const auto = () => {
+          clearInterval(tm);
+          if (!calm && TESTIMONIALS.length > 1) tm = setInterval(() => go(i + 1), 5000);
+        };
+        prev.addEventListener("click", () => { go(i - 1); auto(); });
+        next.addEventListener("click", () => { go(i + 1); auto(); });
+        car.addEventListener("mouseenter", () => clearInterval(tm));
+        car.addEventListener("mouseleave", auto);
+        addEventListener("resize", () => go(i));
+        document.addEventListener("visibilitychange", () => document.hidden ? clearInterval(tm) : auto());
+        go(0);
+        auto();
+      });
     }
+    
+    // Update gallery
     if (Array.isArray(gal) && gal.length) {
       GAL.length = 0;
       gal.forEach(g => GAL.push(g.image_url));
+      
+      // Re-render gallery grid if it exists
+      const galGrid = document.querySelector("#gallery .gal-grid");
+      if (galGrid) {
+        galGrid.replaceChildren(...GAL.map((src, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "gal-item";
+          b.setAttribute("aria-label", "Open photo " + (i + 1));
+          b.append(Object.assign(document.createElement("img"), { src, alt: "EV World Africa event photo " + (i + 1), loading: "lazy" }));
+          return b;
+        }));
+      }
     }
   } catch (e) { console.warn("Supabase content load skipped:", e.message); }
 })();

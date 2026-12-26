@@ -4531,3 +4531,72 @@ dialog.adm-edit::backdrop {
     padding: 20px 18px;
   }
 }
+
+/* ---- Benefits Cards: Deep Red Brand Tone ---- */
+.card-d {
+  background: linear-gradient(
+    145deg,
+    #8a0000 0%,
+    #5c0000 100%
+  ) !important; /* Deep red gradient */
+  color: #ffffff !important;
+  padding: 32px 24px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1); /* Subtle border for definition */
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s,
+    background 0.3s;
+}
+
+.card-d:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 32px rgba(138, 0, 0, 0.3); /* Red-tinted shadow */
+  background: linear-gradient(
+    145deg,
+    #9e0000 0%,
+    #6b0000 100%
+  ) !important; /* Slightly lighter on hover */
+}
+
+.card-d h3 {
+  color: #ffffff !important;
+  margin-bottom: 12px;
+  font-size: 1.2rem;
+}
+
+.card-d p {
+  color: #ffd6d6 !important; /* Soft pink-white for description text */
+  line-height: 1.6;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+/* ---- Fix anchor scrolling for fixed header ---- */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Offset anchored sections so they don't hide behind the fixed header */
+section[id] {
+  scroll-margin-top: 90px; /* Adjust if your header is taller/shorter */
+}
+
+/* ---- Fix "Why Choose Us" image on mobile: full-width, heads + bikes visible ---- */
+@media (max-width: 900px) {
+  .why {
+    grid-template-columns: 1fr !important;
+  }
+
+  .wimg {
+    height: 720px !important; /* Taller to show more of the image */
+    overflow: hidden !important;
+  }
+
+  .wimg img {
+    object-fit: cover !important;
+    object-position: center 15% !important; /* Slightly higher bias to keep heads + show more bottom */
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
