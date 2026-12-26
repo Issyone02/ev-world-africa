@@ -128,54 +128,67 @@ if(vid){
 const waBtn=$("#waBtn");
 if(waBtn)waBtn.addEventListener("click",e=>{e.stopPropagation();const wp=$("#waPanel");if(wp)wp.classList.toggle("open");});
 
-/* About picture slider: fades between photos, dots built from images that exist + touch swipe */
+/* About picture slider: fade + dots + auto-slide + swipe + tap zones + lightbox */
 const ps=$("#pslider");
 if(ps){
   const ims=$$("img",ps),dotBox=$(".pdots",ps);
   ims.forEach((_,n)=>dotBox.append(Object.assign(document.createElement("button"),{type:"button",ariaLabel:"Show photo "+(n+1)})));
   const ds=$$("button",dotBox);
   if(!ims.length)dotBox.style.display="none";
-  let i=0,t;
-  const goP=k=>{i=(k+ims.length)%ims.length;ims.forEach((x,n)=>x.classList.toggle("on",n===i));ds.forEach((x,n)=>x.setAttribute("aria-current",String(n===i)));};
+  let i=0,t,lbOpen=false;
+  const goP=k=>{i=(k+ims.length)%ims.length;ims.forEach((x,n)=>x.classList.toggle("on",n===i));ds.forEach((x,n)=>x.setAttribute("aria-current",String(n===i)));if(lbOpen)showLb(i);};
   const autoP=()=>{clearInterval(t);if(!calm&&ims.length>1)t=setInterval(()=>goP(i+1),5000);};
-  
-  // Dot clicks
-  ds.forEach((b,n)=>b.addEventListener("click",()=>{goP(n);autoP();}));
-  
-  // Pause on hover (desktop)
+  ds.forEach((b,n)=>b.addEventListener("click",e=>{e.stopPropagation();goP(n);autoP();}));
   ps.addEventListener("mouseenter",()=>clearInterval(t));
   ps.addEventListener("mouseleave",autoP);
-  
-  // Touch swipe support (mobile)
-  let touchStartX = 0;
-  let touchEndX = 0;
-  
-  ps.addEventListener("touchstart", e => {
-    touchStartX = e.changedTouches[0].screenX;
-    clearInterval(t); // Pause auto-slide while touching
-  }, { passive: true });
-  
-  ps.addEventListener("touchend", e => {
-    touchEndX = e.changedTouches[0].screenX;
-    handleSwipe();
-    autoP(); // Resume auto-slide
-  }, { passive: true });
-  
-  function handleSwipe() {
-    const swipeThreshold = 50; // Minimum distance for a swipe
-    const diff = touchStartX - touchEndX;
-    
-    if (Math.abs(diff) > swipeThreshold) {
-      if (diff > 0) {
-        // Swiped left → next image
-        goP(i + 1);
-      } else {
-        // Swiped right → previous image
-        goP(i - 1);
-      }
-    }
-  }
-  
+
+  /* ---- Lightbox (built once, on demand) ---- */
+  let lb=null,lbImg=null,lbCnt=null;
+  const buildLb=()=>{
+    if(lb)return;
+    lb=document.createElement("dialog");lb.className="gal-dlg ps-lb";
+    lb.innerHTML='<div class="gal-top"><span class="gal-count">1 / 1</span><div class="gal-tools"><button class="gal-close" aria-label="Close">&times;</button></div></div>'+
+      '<div class="gal-box"><button class="gal-nav gal-prev" aria-label="Previous photo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><img src="" alt=""><button class="gal-nav gal-next" aria-label="Next photo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>';
+    document.body.append(lb);
+    lbImg=lb.querySelector(".gal-box img");lbCnt=lb.querySelector(".gal-count");
+    lb.querySelector(".gal-close").addEventListener("click",()=>lb.close());
+    lb.querySelector(".gal-prev").addEventListener("click",e=>{e.stopPropagation();goP(i-1);});
+    lb.querySelector(".gal-next").addEventListener("click",e=>{e.stopPropagation();goP(i+1);});
+    lb.addEventListener("click",e=>{if(e.target===lb)lb.close();});
+    lb.addEventListener("close",()=>{lbOpen=false;autoP();});
+    document.addEventListener("keydown",e=>{if(!lb.open)return;if(e.key==="ArrowRight")goP(i+1);if(e.key==="ArrowLeft")goP(i-1);});
+  };
+  const showLb=k=>{if(!lb||!ims[k])return;lbImg.src=ims[k].src;lbImg.alt=ims[k].alt||"";lbCnt.textContent=(k+1)+" / "+ims.length;};
+  const openLb=k=>{buildLb();lbOpen=true;showLb(k);clearInterval(t);if(!lb.open)lb.showModal();};
+
+  /* ---- Visible arrow buttons ---- */
+  const mkArrow=dir=>{
+    const b=document.createElement("button");b.type="button";b.className="ps-arrow "+(dir<0?"ps-prev":"ps-next");
+    b.setAttribute("aria-label",dir<0?"Previous photo":"Next photo");
+    b.innerHTML=dir<0?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>'
+                     :'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
+    b.addEventListener("click",e=>{e.stopPropagation();goP(i+dir);autoP();});
+    ps.append(b);
+  };
+  if(ims.length>1){mkArrow(-1);mkArrow(1);}
+
+  /* ---- Pointer: swipe vs tap zones (left/center/right) ---- */
+  let sx=0,sy=0,st=0,moved=false;
+  ps.addEventListener("pointerdown",e=>{sx=e.clientX;sy=e.clientY;st=Date.now();moved=false;clearInterval(t);});
+  ps.addEventListener("pointermove",e=>{if(Math.abs(e.clientX-sx)>8||Math.abs(e.clientY-sy)>8)moved=true;});
+  ps.addEventListener("pointerup",e=>{
+    if(e.target.closest(".pdots, .ps-arrow")){autoP();return;}   // dots/arrows handle themselves
+    const dx=e.clientX-sx,dy=e.clientY-sy,dt=Date.now()-st;
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){goP(dx<0?i+1:i-1);autoP();return;}  // swipe
+    if(moved||dt>600){autoP();return;}                            // drag / long press → ignore
+    const r=ps.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+    if(x<0.28)goP(i-1);            // tap LEFT  → previous
+    else if(x>0.72)goP(i+1);       // tap RIGHT → next
+    else openLb(i);                // tap CENTER → open lightbox
+    autoP();
+  });
+  ps.addEventListener("pointercancel",()=>autoP());
+
   goP(0);autoP();
   document.addEventListener("visibilitychange",()=>document.hidden?clearInterval(t):autoP());
 }
