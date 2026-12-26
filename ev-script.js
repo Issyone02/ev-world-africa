@@ -1073,7 +1073,6 @@ if (appView && appForm) {
         }
         GAL.push(url);
       });
-    }
       
       // Re-render gallery grid if it exists
       const galGrid = document.querySelector("#gallery .gal-grid");
