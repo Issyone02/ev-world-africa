@@ -1066,7 +1066,14 @@ if (appView && appForm) {
     // Update gallery
     if (Array.isArray(gal) && gal.length) {
       GAL.length = 0;
-      gal.forEach(g => GAL.push(g.image_url));
+      gal.forEach(g => {
+        let url = g.image_url || "";
+        if (url && !url.startsWith("http") && !url.startsWith("/")) {
+          url = "/" + url;
+        }
+        GAL.push(url);
+      });
+    }
       
       // Re-render gallery grid if it exists
       const galGrid = document.querySelector("#gallery .gal-grid");
