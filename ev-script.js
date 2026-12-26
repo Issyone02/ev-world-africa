@@ -128,7 +128,7 @@ if(vid){
 const waBtn=$("#waBtn");
 if(waBtn)waBtn.addEventListener("click",e=>{e.stopPropagation();const wp=$("#waPanel");if(wp)wp.classList.toggle("open");});
 
-/* About picture slider: fades between photos, dots built from images that exist */
+/* About picture slider: fades between photos, dots built from images that exist + touch swipe */
 const ps=$("#pslider");
 if(ps){
   const ims=$$("img",ps),dotBox=$(".pdots",ps);
@@ -138,9 +138,44 @@ if(ps){
   let i=0,t;
   const goP=k=>{i=(k+ims.length)%ims.length;ims.forEach((x,n)=>x.classList.toggle("on",n===i));ds.forEach((x,n)=>x.setAttribute("aria-current",String(n===i)));};
   const autoP=()=>{clearInterval(t);if(!calm&&ims.length>1)t=setInterval(()=>goP(i+1),5000);};
+  
+  // Dot clicks
   ds.forEach((b,n)=>b.addEventListener("click",()=>{goP(n);autoP();}));
+  
+  // Pause on hover (desktop)
   ps.addEventListener("mouseenter",()=>clearInterval(t));
   ps.addEventListener("mouseleave",autoP);
+  
+  // Touch swipe support (mobile)
+  let touchStartX = 0;
+  let touchEndX = 0;
+  
+  ps.addEventListener("touchstart", e => {
+    touchStartX = e.changedTouches[0].screenX;
+    clearInterval(t); // Pause auto-slide while touching
+  }, { passive: true });
+  
+  ps.addEventListener("touchend", e => {
+    touchEndX = e.changedTouches[0].screenX;
+    handleSwipe();
+    autoP(); // Resume auto-slide
+  }, { passive: true });
+  
+  function handleSwipe() {
+    const swipeThreshold = 50; // Minimum distance for a swipe
+    const diff = touchStartX - touchEndX;
+    
+    if (Math.abs(diff) > swipeThreshold) {
+      if (diff > 0) {
+        // Swiped left → next image
+        goP(i + 1);
+      } else {
+        // Swiped right → previous image
+        goP(i - 1);
+      }
+    }
+  }
+  
   goP(0);autoP();
   document.addEventListener("visibilitychange",()=>document.hidden?clearInterval(t):autoP());
 }
