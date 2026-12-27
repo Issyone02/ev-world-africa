@@ -2639,6 +2639,7 @@ dialog.blog-dlg::backdrop {
 .article-view {
   background: #fff;
   padding: calc(var(--nav-h) + 44px) 0 80px;
+  scroll-margin-top: calc(var(--nav-h) + 20px); /* Prevents cover image from hiding under header */
 }
 .article-view .wrap {
   max-width: 820px;
