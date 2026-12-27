@@ -5055,3 +5055,79 @@ dialog.ps-lb .gal-next {
   color: #444;
   font-size: 0.9rem;
 }
+
+/* ---- Selects, toolbars & export bar ---- */
+.adm-sel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: #333;
+}
+.adm-sel:focus {
+  outline: 2px solid #c5000033;
+  border-color: var(--red);
+}
+.adm-cal-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.adm-cal-head select {
+  flex: 1;
+  min-width: 0;
+}
+.adm-tools {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+}
+.adm-search {
+  flex: 1;
+  min-width: 140px;
+}
+.adm-export {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 0 0 16px;
+}
+.adm-export label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: #777;
+  font-weight: 700;
+}
+.adm-exp-count {
+  color: #888;
+  font-size: 0.8rem;
+}
+@media (max-width: 600px) {
+  .adm-tools {
+    flex-direction: column;
+  }
+  .adm-search {
+    width: 100%;
+  }
+  .adm-export {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .adm-export label {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}

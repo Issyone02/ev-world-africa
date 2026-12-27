@@ -100,6 +100,22 @@
           <div class="adm-ov-grid">
             <div class="adm-ov-card">
               <h3>Last Activity</h3>
+              <div class="adm-tools">
+                <input
+                  type="search"
+                  id="actSearch"
+                  class="adm-sel adm-search"
+                  placeholder="Search activities…"
+                />
+                <select id="actType" class="adm-sel">
+                  <option value="all">All types</option>
+                  <option value="auth">Logins / Logouts</option>
+                  <option value="create">Created</option>
+                  <option value="update">Updated</option>
+                  <option value="delete">Deleted</option>
+                  <option value="moderate">Moderation</option>
+                </select>
+              </div>
               <div id="admActivityWrap"></div>
               <button class="adm-link" id="admViewFullLog" type="button">
                 View full immutable audit log ›
@@ -108,22 +124,14 @@
             <div class="adm-ov-card">
               <h3>Activity Calendar</h3>
               <div class="adm-cal-head">
-                <button
-                  class="adm-cal-nav"
-                  id="calPrev"
-                  type="button"
-                  aria-label="Previous month"
-                >
-                  ‹
-                </button>
-                <b id="calTitle"></b>
-                <button
-                  class="adm-cal-nav"
-                  id="calNext"
-                  type="button"
-                  aria-label="Next month"
-                >
-                  ›
+                <select
+                  id="calMonth"
+                  class="adm-sel"
+                  aria-label="Month"
+                ></select>
+                <select id="calYear" class="adm-sel" aria-label="Year"></select>
+                <button class="adm-btn" id="calToday" type="button">
+                  Today
                 </button>
               </div>
               <div class="adm-cal" id="admCal"></div>
@@ -152,7 +160,33 @@
             <h2>Blog Posts</h2>
             <button class="btn adm-add" id="addPostBtn">+ New Post</button>
           </div>
-          <div class="adm-list" id="postList"></div>
+          <div class="adm-export">
+            <label
+              >From<input type="date" id="expFrom" class="adm-sel"
+            /></label>
+            <label>To<input type="date" id="expTo" class="adm-sel" /></label>
+            <button class="adm-btn" id="expCsv" type="button">
+              Download CSV
+            </button>
+            <span class="adm-exp-count" id="expCount"></span>
+          </div>
+          <div class="adm-tools">
+            <input
+              type="search"
+              id="auditSearch"
+              class="adm-sel adm-search"
+              placeholder="Search logs (name, action, detail)…"
+            />
+            <select id="auditType" class="adm-sel">
+              <option value="all">All types</option>
+              <option value="auth">Logins / Logouts</option>
+              <option value="create">Created</option>
+              <option value="update">Updated</option>
+              <option value="delete">Deleted</option>
+              <option value="moderate">Moderation</option>
+            </select>
+          </div>
+          <div class="adm-list" id="auditList"></div>
         </section>
 
         <!-- COMMENTS -->

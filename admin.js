@@ -95,7 +95,7 @@ $$(".adm-tab").forEach(t => t.addEventListener("click", () => {
 
 /* ---------- Loaders ---------- */
 async function loadAll() {
-  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs(); loadActivity();
+  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs();
 }
 async function loadStats() {
   const [p, c, t, g, a, j, m, logs, drafts, hiddenJobs] = await Promise.all([
@@ -434,9 +434,32 @@ function animateDetails(details, content) {
   }
 }
 
-async function loadAuditLogs() {
-  const rows = await api("/rest/v1/admin_audit_logs?select=*&order=created_at.desc&limit=50");
-  $("#auditList").innerHTML = rows.length ? rows.map(r => {
+function catOf(r) {
+  const a = r.action_type || "";
+  if (a === "LOGIN_SUCCESS" || a === "LOGOUT") return "auth";
+  if (a.startsWith("CREATE_")) return "create";
+  if (a.startsWith("UPDATE_")) return "update";
+  if (a === "DELETE_ITEM") return "delete";
+  return "moderate";
+}
+function filterRows(rows) {
+  let out = rows;
+  if (_typeCat !== "all") out = out.filter(r => catOf(r) === _typeCat);
+  const q = _q.trim().toLowerCase();
+  if (q) {
+    out = out.filter(r => {
+      const h = humanizeAction(r);
+      const blob = [h.sentence, h.context, r.user_email, r.action_type, r.target_table, JSON.stringify(r.details || {})].join(" ").toLowerCase();
+      return blob.includes(q);
+    });
+  }
+  return out;
+}
+function renderAuditList() {
+  const host = $("#auditList");
+  if (!host) return;
+  const rows = filterRows(_auditCache);
+  host.innerHTML = rows.length ? rows.slice(0, 100).map(r => {
     const h = humanizeAction(r);
     return `
     <div class="adm-audit t-${h.tone}">
@@ -449,14 +472,16 @@ async function loadAuditLogs() {
         </details>
       </div>
     </div>`;
-  }).join("") : `<p class="adm-empty">No audit logs found.</p>`;
-
-  // Wire the fade animation onto every disclosure
+  }).join("") : `<p class="adm-empty">No audit logs match your filters.</p>`;
   $$("#auditList .adm-audit-details").forEach(d => {
     const s = d.querySelector("summary");
     const c = d.querySelector(".adm-audit-content");
     if (s && c) s.addEventListener("click", e => { e.preventDefault(); animateDetails(d, c); });
   });
+}
+async function loadAuditLogs() {
+  await loadActivity();   // refresh cache + activity feed + calendar
+  renderAuditList();
 }
 
 /* ---- Admin Mobile Menu Toggle ---- */
@@ -480,6 +505,8 @@ if (admMb && admTop) {
 let _auditCache = [];
 let _calDate = new Date();
 let _dayFilter = null;
+let _q = "";
+let _typeCat = "all";
 
 function timeAgo(d) {
   const s = (Date.now() - new Date(d).getTime()) / 1000;
@@ -490,7 +517,7 @@ function timeAgo(d) {
 }
 
 async function loadActivity() {
-  const rows = await api("/rest/v1/admin_audit_logs?select=action_type,user_email,created_at,target_table,target_id&order=created_at.desc&limit=300").catch(() => []);
+  const rows = await api("/rest/v1/admin_audit_logs?select=action_type,user_email,created_at,target_table,target_id&order=created_at.desc&limit=2000").catch(() => []);
   _auditCache = rows || [];
   renderActivity();
   renderCalendar();
@@ -499,7 +526,7 @@ async function loadActivity() {
 function renderActivity() {
   const host = $("#admActivityWrap");
   if (!host) return;
-  let rows = _auditCache;
+  let rows = filterRows(_auditCache);
   let note = "";
   if (_dayFilter) {
     rows = rows.filter(r => new Date(r.created_at).toDateString() === _dayFilter.toDateString());
@@ -515,17 +542,33 @@ function renderActivity() {
       </div>
       <span class="adm-act-time">${timeAgo(r.created_at)}</span>
     </div>`;
-  }).join("") : `<p class="adm-empty">${_dayFilter ? "No activity on this day." : "No activity yet."}</p>`);
+  }).join("") : `<p class="adm-empty">${_dayFilter ? "No activity on this day." : "No matching activity."}</p>`);
   const cf = $("#admClearFilter");
   if (cf) cf.onclick = () => { _dayFilter = null; renderActivity(); renderCalendar(); };
 }
 
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
 function renderCalendar() {
   const host = $("#admCal");
   if (!host) return;
+  const today = new Date();
   const y = _calDate.getFullYear(), mo = _calDate.getMonth();
-  const title = $("#calTitle");
-  if (title) title.textContent = _calDate.toLocaleString("default", { month: "long", year: "numeric" });
+
+  /* Month + Year selects: jump straight to any period */
+  const mSel = $("#calMonth"), ySel = $("#calYear");
+  if (mSel && mSel.options.length !== 12) {
+    mSel.innerHTML = MONTH_NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join("");
+  }
+  if (mSel) mSel.value = String(mo);
+  if (ySel) {
+    const years = new Set([today.getFullYear()]);
+    _auditCache.forEach(r => years.add(new Date(r.created_at).getFullYear()));
+    const list = [...years].sort((a, b) => b - a);
+    ySel.innerHTML = list.map(v => `<option value="${v}">${v}</option>`).join("");
+    ySel.value = String(y);
+  }
+
   const days = new Date(y, mo + 1, 0).getDate();
   const first = new Date(y, mo, 1).getDay();
   const active = new Set();
@@ -535,12 +578,11 @@ function renderCalendar() {
   });
   let html = ["S","M","T","W","T","F","S"].map(d => `<span class="adm-cal-dow">${d}</span>`).join("");
   for (let b = 0; b < first; b++) html += `<span class="adm-cal-cell empty"></span>`;
-  const today = new Date();
   for (let d = 1; d <= days; d++) {
     const isToday = today.getFullYear() === y && today.getMonth() === mo && today.getDate() === d;
     const has = active.has(d);
     const isSel = _dayFilter && _dayFilter.getFullYear() === y && _dayFilter.getMonth() === mo && _dayFilter.getDate() === d;
-    html += `<button type="button" class="adm-cal-cell${isToday ? " today" : ""}${isSel ? " sel" : ""}" data-day="${d}" ${has ? "" : "disabled"}>${d}${has ? '<span class="adm-cal-dot"></span>' : ""}</button>`;
+    html += `<button type="button" class="adm-cal-cell${isToday ? " today" : ""}${isSel ? " sel" : ""}" data-day="${d}">${d}${has ? '<span class="adm-cal-dot"></span>' : ""}</button>`;
   }
   host.innerHTML = html;
   $$("#admCal .adm-cal-cell[data-day]").forEach(btn => btn.addEventListener("click", () => {
@@ -571,10 +613,62 @@ function renderAgenda() {
   }));
 }
 
-/* Widget wiring (runs once) */
+/* Widget wiring: calendar selects, Today, search/type filters, CSV export */
 (function () {
-  const cp = $("#calPrev"), cn = $("#calNext"), vfl = $("#admViewFullLog");
-  if (cp) cp.addEventListener("click", () => { _calDate = new Date(_calDate.getFullYear(), _calDate.getMonth() - 1, 1); renderCalendar(); });
-  if (cn) cn.addEventListener("click", () => { _calDate = new Date(_calDate.getFullYear(), _calDate.getMonth() + 1, 1); renderCalendar(); });
+  const cm = $("#calMonth"), cy = $("#calYear"), ct = $("#calToday"), vfl = $("#admViewFullLog");
+  const jump = () => { _calDate = new Date(+cy.value, +cm.value, 1); renderCalendar(); };
+  if (cm) cm.addEventListener("change", jump);
+  if (cy) cy.addEventListener("change", jump);
+  if (ct) ct.addEventListener("click", () => { _calDate = new Date(); _dayFilter = null; renderActivity(); renderCalendar(); });
   if (vfl) vfl.addEventListener("click", () => { const b = document.querySelector('.adm-tab[data-tab="audit"]'); if (b) b.click(); });
+
+  /* Real-time search + type filter (mirrored across both toolbars) */
+  const bindTools = (sid, tid, otherS, otherT) => {
+    const s = $(sid), t = $(tid);
+    if (s) s.addEventListener("input", () => {
+      _q = s.value;
+      const o = $(otherS); if (o) o.value = s.value;
+      renderActivity(); renderAuditList();
+    });
+    if (t) t.addEventListener("change", () => {
+      _typeCat = t.value;
+      const o = $(otherT); if (o) o.value = t.value;
+      renderActivity(); renderAuditList();
+    });
+  };
+  bindTools("#actSearch", "#actType", "#auditSearch", "#auditType");
+  bindTools("#auditSearch", "#auditType", "#actSearch", "#actType");
+
+  /* CSV export for a date range */
+  const f = $("#expFrom"), t2 = $("#expTo"), btn = $("#expCsv"), cnt = $("#expCount");
+  if (btn) {
+    const iso = d => d.toISOString().slice(0, 10);
+    const now = new Date();
+    if (f && !f.value) f.value = iso(new Date(now.getFullYear(), now.getMonth() - 1, now.getDate()));
+    if (t2 && !t2.value) t2.value = iso(now);
+    const rangeRows = () => {
+      const a = f.value ? new Date(f.value + "T00:00:00") : new Date(0);
+      const b = t2.value ? new Date(t2.value + "T23:59:59.999") : new Date(8.64e15);
+      return _auditCache.filter(r => { const d = new Date(r.created_at); return d >= a && d <= b; })
+        .sort((x, y2) => new Date(x.created_at) - new Date(y2.created_at));
+    };
+    const updateCount = () => { if (cnt) cnt.textContent = rangeRows().length + " log(s) in selected range"; };
+    f.addEventListener("change", updateCount);
+    t2.addEventListener("change", updateCount);
+    updateCount();
+    btn.addEventListener("click", () => {
+      const rows = rangeRows();
+      if (!rows.length) { if (cnt) cnt.textContent = "No logs in selected range."; return; }
+      const head = ["created_at", "user_email", "user_role", "action_type", "target_table", "target_id", "details"];
+      const escv = v => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      const lines = [head.join(",")].concat(rows.map(r => [r.created_at, r.user_email, r.user_role, r.action_type, r.target_table || "", r.target_id == null ? "" : r.target_id, JSON.stringify(r.details || {})].map(escv).join(",")));
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `EV-Audit-Log_${f.value || "start"}_to_${t2.value || "today"}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      if (cnt) cnt.textContent = rows.length + " log(s) downloaded.";
+    });
+  }
 })();
