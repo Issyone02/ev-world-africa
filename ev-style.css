@@ -4773,27 +4773,26 @@ dialog.ps-lb .gal-next {
   gap: 14px;
 }
 .adm-stat2 {
+  border: 0;
   border-radius: 12px;
-  padding: 16px;
+  padding: 18px 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  align-items: flex-start;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
   transition:
     transform 0.25s,
     box-shadow 0.25s;
 }
 .adm-stat2:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 20px #00000012;
+  box-shadow: 0 8px 20px #00000018;
 }
-.adm-stat2-ic {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-size: 17px;
-  background: #ffffffcc;
+.adm-stat2:active {
+  transform: translateY(-1px);
 }
 .adm-stat2-l {
   font-size: 0.8rem;

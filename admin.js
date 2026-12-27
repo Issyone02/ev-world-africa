@@ -111,21 +111,24 @@ async function loadStats() {
     countOf("/rest/v1/jobs?select=id&active=eq.false")
   ]);
   window._ov = { c, m, drafts, hiddenJobs };
-  const card = (icon, label, val, tone) => `
-    <div class="adm-stat2 ${tone}">
-      <div class="adm-stat2-ic">${icon}</div>
+  const card = (label, val, tone, tab) => `
+    <button type="button" class="adm-stat2 ${tone}" data-goto="${tab}">
       <span class="adm-stat2-l">${label}</span>
       <b class="adm-stat2-n">${val}</b>
-    </div>`;
+    </button>`;
   $("#admStats").innerHTML =
-    card("📝", "Blog Posts", p, "t-red") +
-    card("💬", "Comments to Moderate", c, "t-amber") +
-    card("⭐", "Testimonials", t, "t-purple") +
-    card("🖼️", "Gallery Photos", g, "t-pink") +
-    card("📄", "Job Applications", a, "t-blue") +
-    card("💼", "Active Jobs", j, "t-green") +
-    card("✉️", "Unread Messages", m, "t-orange") +
-    card("🛡️", "Audit Logs", logs, "t-slate");
+    card("Blog Posts", p, "t-red", "posts") +
+    card("Comments to Moderate", c, "t-amber", "comments") +
+    card("Testimonials", t, "t-purple", "testimonials") +
+    card("Gallery Photos", g, "t-pink", "gallery") +
+    card("Job Applications", a, "t-blue", "applications") +
+    card("Active Jobs", j, "t-green", "jobs") +
+    card("Unread Messages", m, "t-orange", "messages") +
+    card("Audit Logs", logs, "t-slate", "audit");
+  $$("#admStats [data-goto]").forEach(el => el.addEventListener("click", () => {
+    const t = document.querySelector(`.adm-tab[data-tab="${el.dataset.goto}"]`);
+    if (t) t.click();
+  }));
   renderAgenda();
 }
 async function loadPosts() {
@@ -502,7 +505,7 @@ function renderActivity() {
     rows = rows.filter(r => new Date(r.created_at).toDateString() === _dayFilter.toDateString());
     note = `<div class="adm-filter-note"><span>Showing ${_dayFilter.toDateString()}</span><button type="button" id="admClearFilter">Clear filter</button></div>`;
   }
-  host.innerHTML = note + (rows.length ? rows.slice(0, 10).map(r => {
+  host.innerHTML = note + (rows.length ? rows.slice(0, 5).map(r => {
     const h = humanizeAction(r);
     return `<div class="adm-act">
       <span class="adm-act-ic">${h.icon}</span>
@@ -561,7 +564,7 @@ function renderAgenda() {
       <span class="adm-agenda-n">${n}</span>
       <span class="adm-agenda-t">${txt}</span>
       <button class="adm-btn" type="button" data-goto="${tab}">Manage ›</button>
-    </div>`).join("") : `<p class="adm-empty">🎉 Nothing needs attention. You're all set.</p>`;
+    </div>`).join("") : `<p class="adm-empty">Nothing needs attention — you're all set.</p>`;
   $$("#admAgenda [data-goto]").forEach(b => b.addEventListener("click", () => {
     const t = document.querySelector(`.adm-tab[data-tab="${b.dataset.goto}"]`);
     if (t) t.click();
