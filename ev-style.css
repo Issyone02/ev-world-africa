@@ -5170,3 +5170,84 @@ dialog.ps-lb .gal-next {
 .ptr span {
   display: none;
 } /* safety: hide leftover placeholder text */
+
+/* ---- Live blog cards (matches original evworldafrica.com/services look) ---- */
+.lb-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition:
+    transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.65s;
+}
+.lb-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 20px 40px -10px #00000025;
+}
+.lb-cover {
+  display: block;
+  aspect-ratio: 3/2;
+  background: linear-gradient(135deg, #2a0a0a, #4a1010);
+  overflow: hidden;
+}
+.lb-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s;
+}
+.lb-card:hover .lb-cover img {
+  transform: scale(1.05);
+}
+.lb-body {
+  padding: 22px 24px 26px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.lb-meta {
+  display: flex;
+  gap: 18px;
+  color: #888;
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+.lb-card h3 {
+  color: #111;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  margin: 0 0 16px 0;
+  flex: 1;
+}
+.lb-card h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.lb-card h3 a:hover {
+  color: var(--red);
+}
+.lb-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--red);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: gap 0.3s;
+}
+.lb-read:hover {
+  gap: 12px;
+}
+@media (max-width: 700px) {
+  .lb-meta {
+    font-size: 0.78rem;
+    gap: 12px;
+  }
+  .lb-card h3 {
+    font-size: 1.05rem;
+  }
+}

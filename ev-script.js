@@ -731,30 +731,79 @@ const articleView = document.getElementById('articleView');
 const backBtn = document.getElementById('backBtn');
 const EV_MARK = '<svg viewBox="0 0 66 40" fill="currentColor" aria-hidden="true"><path d="M22 4H8L2 36h14l2-8H10l2-8h8l2-8h-8l1-4h9z"/><path d="M30 4h9l-4 20 10-20h9L40 36h-9z"/></svg>';
 
-/* Render Blog Cards — live anatomy: badge, logo avatar, READ MORE, author+date */
-if (blogGrid) {
-  blogGrid.innerHTML = BLOG_SEED.map((post, index) => `
-    <article class="blog-card rv" role="button" tabindex="0" onclick="openBlogPost(${index})"
-      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openBlogPost(${index})}"
-      aria-label="Read article: ${post.title}" style="transition-delay:${index * 100}ms">
-      <div class="blog-cover">
-        <div class="blog-cover-img"><img src="${post.cover}" alt="${post.title}" loading="lazy" onerror="this.remove()"></div>
-        <span class="blog-badge">${post.category}</span>
-        <span class="blog-avatar">${EV_MARK}</span>
-      </div>
-      <div class="blog-info">
-        <h3>${post.title}</h3>
-        <span class="blog-read">Read More
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7"/><path d="M4 5l7 7-7 7"/></svg>
-        </span>
-        <div class="blog-foot"><span>EV World Africa</span><span>•</span><span>${post.date}</span></div>
-      </div>
-    </article>
-  `).join('');
-
-  if (window._io) $$(".blog-card.rv", blogGrid).forEach(el => window._io.observe(el));
-  else $$(".blog-card.rv", blogGrid).forEach(el => el.classList.add("in"));
+/* ---- Shared blog-card renderer (Supabase-first, seed fallback) ---- */
+function normalizePost(p) {
+  return {
+    title: p.title || '',
+    category: p.category || 'News',
+    date: p.date || (p.created_at ? new Date(p.created_at).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }) : ''),
+    cover: p.cover || p.cover_url || '',
+    excerpt: p.excerpt || '',
+    content: p.content || '',
+    author: p.author || 'EV World Africa',
+    published: p.published !== false
+  };
 }
+
+async function fetchLivePosts(limit) {
+  if (!EV_CONFIG.supabaseUrl) return null;
+  try {
+    const r = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&published=eq.true&order=created_at.desc&limit=${limit}`, {
+      headers: { apikey: EV_CONFIG.supabaseKey }
+    });
+    const d = await r.json();
+    return Array.isArray(d) && d.length ? d.map(normalizePost) : null;
+  } catch { return null; }
+}
+
+function blogCardHTML(p, idx) {
+  const safeTitle = p.title.replace(/"/g, '&quot;');
+  const link = 'blog.html?post=' + encodeURIComponent(p.title);
+  return `
+    <article class="lb-card rv" style="transition-delay:${idx * 100}ms">
+      <a class="lb-cover" href="${link}" aria-label="Read: ${safeTitle}">
+        <img src="${p.cover}" alt="${safeTitle}" loading="lazy" onerror="this.style.display='none'">
+      </a>
+      <div class="lb-body">
+        <div class="lb-meta">
+          <span>👤 ${esc(p.author)}</span>
+          <span>💬 0 Comments</span>
+        </div>
+        <h3><a href="${link}">${esc(p.title)}</a></h3>
+        <a class="lb-read" href="${link}">Read More →</a>
+      </div>
+    </article>`;
+}
+
+async function renderLatestPosts(container, count) {
+  if (!container) return;
+  const live = await fetchLivePosts(count);
+  const posts = live || BLOG_SEED.slice(0, count).map(normalizePost);
+  container.innerHTML = posts.length
+    ? posts.map((p, i) => blogCardHTML(p, i)).join('')
+    : '<p class="adm-empty">No posts yet.</p>';
+  if (window._io) $$('.lb-card.rv', container).forEach(el => window._io.observe(el));
+  else $$('.lb-card.rv', container).forEach(el => el.classList.add('in'));
+}
+
+/* blog.html: full list (Supabase-first, seed fallback) */
+if (blogGrid) {
+  (async () => {
+    const live = await fetchLivePosts(50);
+    const posts = live || BLOG_SEED.map(normalizePost);
+    blogGrid.innerHTML = posts.length
+      ? posts.map((p, i) => blogCardHTML(p, i)).join('')
+      : '<p class="adm-empty">No posts yet.</p>';
+    if (window._io) $$('.lb-card.rv', blogGrid).forEach(el => window._io.observe(el));
+    else $$('.lb-card.rv', blogGrid).forEach(el => el.classList.add('in'));
+  })();
+}
+
+/* Services + Home: latest 3 */
+document.addEventListener('DOMContentLoaded', () => {
+  renderLatestPosts(document.getElementById('svc-blog-grid'), 3);
+  renderLatestPosts(document.getElementById('home-blog-grid'), 3);
+});
 
 /* Open article in-page (header + footer stay visible) */
 window.openBlogPost = function (postOrIndex) {
