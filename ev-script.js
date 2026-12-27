@@ -1237,22 +1237,33 @@ $("#yr").textContent=new Date().getFullYear();
    BLOG DEEP-LINK  —  homepage "Read More" → exact article
    ============================================================ */
 
-/* 1) HOMEPAGE: upgrade every "blog.html" link to carry the post title.
-      Runs only where such links exist (the homepage blog section).
-      Works for both static HTML cards and JS-rendered cards. */
+/* 1) ANY PAGE: upgrade post-card "blog.html" links to carry the post title.
+      Markup-agnostic: finds the card heading regardless of wrapper classes. */
+function titleForLink(a){
+  const card = a.closest('.blog-card, .card-l, article, .blog-mini, .post-card, .hblog-card, .blog-info');
+  if (card){
+    const h = card.querySelector('h3, h4, .blog-title');
+    if (h) return h.textContent.trim();
+  }
+  /* walk up: accept the first ancestor containing exactly ONE heading (the card);
+     stop at ancestors with many headings (the grid) to avoid grabbing a neighbour's title */
+  let el = a.parentElement;
+  for (let d = 0; d < 6 && el; d++, el = el.parentElement){
+    const hs = el.querySelectorAll('h3, h4, .blog-title');
+    if (hs.length === 1) return hs[0].textContent.trim();
+    if (hs.length > 1) break;
+  }
+  return null;
+}
 (function upgradeHomeBlogLinks(){
+  const SEL = 'a[href="blog.html"], a[href="./blog.html"]';
   const apply = () => {
-    document.querySelectorAll('a[href="blog.html"]').forEach(a => {
-      const card = a.closest('.blog-card, .card-l, article, .blog-info, .blog-foot');
-      if (!card) return;
-      const t = card.querySelector('h3, .blog-title, .blog-card h3');
-      if (!t) return;
-      const title = t.textContent.trim();
+    document.querySelectorAll(SEL).forEach(a => {
+      const title = titleForLink(a);
       if (title) a.href = 'blog.html?post=' + encodeURIComponent(title);
     });
   };
   apply();
-  // re-run shortly after in case cards are fetched asynchronously
   setTimeout(apply, 800);
   setTimeout(apply, 2000);
 })();
@@ -1299,15 +1310,14 @@ $("#yr").textContent=new Date().getFullYear();
   }, 150);
 })();
 
-/* 1b) HOMEPAGE: on click of a post's "Read More", go straight to that article.
-   Skipped on blog.html (which has #articleView), so it never double-handles. */
+/* 1b) ANY PAGE (except blog.html): click a post's "Read More" → exact article. */
 document.addEventListener('click', function (e) {
   if (document.getElementById('articleView')) return;          // we're on blog.html
-  const a = e.target.closest('a[href="blog.html"]');
+  const a = e.target.closest('a[href="blog.html"], a[href="./blog.html"], a[href="blog.html#"], a[href="./blog.html#"]');
   if (!a) return;
-  const card = a.closest('.blog-card, .card-l, article');
-  const h = card && card.querySelector('h3');
-  if (!h) return;                                              // nav "Blog" link → normal nav
+  if ((a.search || '').includes('post=')) return;              // already deep-linked
+  const title = titleForLink(a);
+  if (!title) return;                                          // nav "Blog" link → normal nav
   e.preventDefault();
-  location.href = 'blog.html?post=' + encodeURIComponent(h.textContent.trim());
+  location.href = 'blog.html?post=' + encodeURIComponent(title);
 });
