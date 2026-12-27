@@ -482,6 +482,7 @@ function renderAuditList() {
 async function loadAuditLogs() {
   await loadActivity();   // refresh cache + activity feed + calendar
   renderAuditList();
+  if (window._updateExpCount) window._updateExpCount();
 }
 
 /* ---- Admin Mobile Menu Toggle ---- */
@@ -622,53 +623,65 @@ function renderAgenda() {
   if (ct) ct.addEventListener("click", () => { _calDate = new Date(); _dayFilter = null; renderActivity(); renderCalendar(); });
   if (vfl) vfl.addEventListener("click", () => { const b = document.querySelector('.adm-tab[data-tab="audit"]'); if (b) b.click(); });
 
+  /* ---- Export helpers: honour type dropdown + live search + date range ---- */
+  const f = $("#expFrom"), t2 = $("#expTo"), btn = $("#expCsv"), cnt = $("#expCount");
+  const iso = d => d.toISOString().slice(0, 10);
+  const TYPE_LABEL = { all: "All types", auth: "Logins / Logouts", create: "Created", update: "Updated", delete: "Deleted", moderate: "Moderation" };
+
+  const rangeRows = () => {
+    const a = f && f.value ? new Date(f.value + "T00:00:00") : new Date(0);
+    const b = t2 && t2.value ? new Date(t2.value + "T23:59:59.999") : new Date(8.64e15);
+    return filterRows(_auditCache)                 // ← applies type dropdown + search box
+      .filter(r => { const d = new Date(r.created_at); return d >= a && d <= b; })
+      .sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+  };
+  const updateCount = () => {
+    if (!cnt) return;
+    const n = rangeRows().length;
+    const type = _typeCat !== "all" ? ` · type: ${TYPE_LABEL[_typeCat] || _typeCat}` : "";
+    const q = _q.trim();
+    cnt.textContent = n + " log(s) in selected range" + type + (q ? ` · matching “${q}”` : "");
+  };
+  window._updateExpCount = updateCount;
+
   /* Real-time search + type filter (mirrored across both toolbars) */
   const bindTools = (sid, tid, otherS, otherT) => {
     const s = $(sid), t = $(tid);
     if (s) s.addEventListener("input", () => {
       _q = s.value;
       const o = $(otherS); if (o) o.value = s.value;
-      renderActivity(); renderAuditList();
+      renderActivity(); renderAuditList(); updateCount();
     });
     if (t) t.addEventListener("change", () => {
       _typeCat = t.value;
       const o = $(otherT); if (o) o.value = t.value;
-      renderActivity(); renderAuditList();
+      renderActivity(); renderAuditList(); updateCount();
     });
   };
   bindTools("#actSearch", "#actType", "#auditSearch", "#auditType");
   bindTools("#auditSearch", "#auditType", "#actSearch", "#actType");
 
-  /* CSV export for a date range */
-  const f = $("#expFrom"), t2 = $("#expTo"), btn = $("#expCsv"), cnt = $("#expCount");
   if (btn) {
-    const iso = d => d.toISOString().slice(0, 10);
     const now = new Date();
     if (f && !f.value) f.value = iso(new Date(now.getFullYear(), now.getMonth() - 1, now.getDate()));
     if (t2 && !t2.value) t2.value = iso(now);
-    const rangeRows = () => {
-      const a = f.value ? new Date(f.value + "T00:00:00") : new Date(0);
-      const b = t2.value ? new Date(t2.value + "T23:59:59.999") : new Date(8.64e15);
-      return _auditCache.filter(r => { const d = new Date(r.created_at); return d >= a && d <= b; })
-        .sort((x, y2) => new Date(x.created_at) - new Date(y2.created_at));
-    };
-    const updateCount = () => { if (cnt) cnt.textContent = rangeRows().length + " log(s) in selected range"; };
     f.addEventListener("change", updateCount);
     t2.addEventListener("change", updateCount);
     updateCount();
     btn.addEventListener("click", () => {
       const rows = rangeRows();
-      if (!rows.length) { if (cnt) cnt.textContent = "No logs in selected range."; return; }
+      if (!rows.length) { if (cnt) cnt.textContent = "No logs match the selected range / category."; return; }
       const head = ["created_at", "user_email", "user_role", "action_type", "target_table", "target_id", "details"];
       const escv = v => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
       const lines = [head.join(",")].concat(rows.map(r => [r.created_at, r.user_email, r.user_role, r.action_type, r.target_table || "", r.target_id == null ? "" : r.target_id, JSON.stringify(r.details || {})].map(escv).join(",")));
       const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
       const a = document.createElement("a");
+      const tag = _typeCat !== "all" ? "_" + _typeCat : "";
       a.href = URL.createObjectURL(blob);
-      a.download = `EV-Audit-Log_${f.value || "start"}_to_${t2.value || "today"}.csv`;
+      a.download = `EV-Audit-Log${tag}_${f && f.value ? f.value : "start"}_to_${t2 && t2.value ? t2.value : "today"}.csv`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      if (cnt) cnt.textContent = rows.length + " log(s) downloaded.";
+      if (cnt) cnt.textContent = rows.length + " log(s) downloaded" + (_typeCat !== "all" ? ` (${TYPE_LABEL[_typeCat]})` : "") + ".";
     });
   }
 })();
