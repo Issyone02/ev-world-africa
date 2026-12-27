@@ -95,10 +95,10 @@ $$(".adm-tab").forEach(t => t.addEventListener("click", () => {
 
 /* ---------- Loaders ---------- */
 async function loadAll() {
-  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs();
+  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs(); loadActivity();
 }
 async function loadStats() {
-  const [p, c, t, g, a, j, m, totalLogs, recent] = await Promise.all([
+  const [p, c, t, g, a, j, m, logs, drafts, hiddenJobs] = await Promise.all([
     countOf("/rest/v1/blog_posts?select=id"),
     countOf("/rest/v1/blog_comments?select=id&approved=eq.false"),
     countOf("/rest/v1/testimonials?select=id"),
@@ -107,30 +107,26 @@ async function loadStats() {
     countOf("/rest/v1/jobs?select=id&active=eq.true"),
     countOf("/rest/v1/contact_messages?select=id&is_read=eq.false"),
     countOf("/rest/v1/admin_audit_logs?select=id"),
-    api("/rest/v1/admin_audit_logs?select=action_type,user_email,created_at,target_table,target_id&order=created_at.desc&limit=6").catch(() => [])
+    countOf("/rest/v1/blog_posts?select=id&published=eq.false"),
+    countOf("/rest/v1/jobs?select=id&active=eq.false")
   ]);
-  $("#admStats").innerHTML = `
-    <div class="adm-stat"><b>${p}</b><span>Blog Posts</span></div>
-    <div class="adm-stat"><b>${c}</b><span>Comments to Moderate</span></div>
-    <div class="adm-stat"><b>${t}</b><span>Testimonials</span></div>
-    <div class="adm-stat"><b>${g}</b><span>Gallery Photos</span></div>
-    <div class="adm-stat"><b>${a}</b><span>Job Applications</span></div>
-    <div class="adm-stat"><b>${j}</b><span>Active Jobs</span></div>
-    <div class="adm-stat"><b>${m}</b><span>Unread Messages</span></div>
-    <div class="adm-stat"><b>${totalLogs}</b><span>Audit Logs</span></div>`;
-  const recentEl = $("#admRecent");
-  if (recentEl) {
-    recentEl.innerHTML = (recent && recent.length) ? recent.map(r => {
-      const h = humanizeAction({ ...r, details: {} });
-      return `
-      <div class="adm-recent t-${h.tone}">
-        <span class="adm-recent-dot"></span>
-        <div><b>${esc(h.sentence)}${h.context ? ` ${esc(h.context)}` : ""}</b>
-          <small>${esc(r.user_email)} · ${new Date(r.created_at).toLocaleString()}</small>
-        </div>
-      </div>`;
-    }).join("") : `<p class="adm-empty">No activity yet.</p>`;
-  }
+  window._ov = { c, m, drafts, hiddenJobs };
+  const card = (icon, label, val, tone) => `
+    <div class="adm-stat2 ${tone}">
+      <div class="adm-stat2-ic">${icon}</div>
+      <span class="adm-stat2-l">${label}</span>
+      <b class="adm-stat2-n">${val}</b>
+    </div>`;
+  $("#admStats").innerHTML =
+    card("📝", "Blog Posts", p, "t-red") +
+    card("💬", "Comments to Moderate", c, "t-amber") +
+    card("⭐", "Testimonials", t, "t-purple") +
+    card("🖼️", "Gallery Photos", g, "t-pink") +
+    card("📄", "Job Applications", a, "t-blue") +
+    card("💼", "Active Jobs", j, "t-green") +
+    card("✉️", "Unread Messages", m, "t-orange") +
+    card("🛡️", "Audit Logs", logs, "t-slate");
+  renderAgenda();
 }
 async function loadPosts() {
   const rows = await api("/rest/v1/blog_posts?select=*&order=created_at.desc");
@@ -477,3 +473,105 @@ if (admMb && admTop) {
   });
 }
 
+/* ============ OVERVIEW WIDGETS: activity feed + calendar + agenda ============ */
+let _auditCache = [];
+let _calDate = new Date();
+let _dayFilter = null;
+
+function timeAgo(d) {
+  const s = (Date.now() - new Date(d).getTime()) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  return Math.floor(s / 86400) + "d ago";
+}
+
+async function loadActivity() {
+  const rows = await api("/rest/v1/admin_audit_logs?select=action_type,user_email,created_at,target_table,target_id&order=created_at.desc&limit=300").catch(() => []);
+  _auditCache = rows || [];
+  renderActivity();
+  renderCalendar();
+}
+
+function renderActivity() {
+  const host = $("#admActivityWrap");
+  if (!host) return;
+  let rows = _auditCache;
+  let note = "";
+  if (_dayFilter) {
+    rows = rows.filter(r => new Date(r.created_at).toDateString() === _dayFilter.toDateString());
+    note = `<div class="adm-filter-note"><span>Showing ${_dayFilter.toDateString()}</span><button type="button" id="admClearFilter">Clear filter</button></div>`;
+  }
+  host.innerHTML = note + (rows.length ? rows.slice(0, 10).map(r => {
+    const h = humanizeAction(r);
+    return `<div class="adm-act">
+      <span class="adm-act-ic">${h.icon}</span>
+      <div class="adm-act-body">
+        <b>${esc(h.sentence)}${h.context ? " " + esc(h.context) : ""}</b>
+        <small>${esc(r.user_email)}</small>
+      </div>
+      <span class="adm-act-time">${timeAgo(r.created_at)}</span>
+    </div>`;
+  }).join("") : `<p class="adm-empty">${_dayFilter ? "No activity on this day." : "No activity yet."}</p>`);
+  const cf = $("#admClearFilter");
+  if (cf) cf.onclick = () => { _dayFilter = null; renderActivity(); renderCalendar(); };
+}
+
+function renderCalendar() {
+  const host = $("#admCal");
+  if (!host) return;
+  const y = _calDate.getFullYear(), mo = _calDate.getMonth();
+  const title = $("#calTitle");
+  if (title) title.textContent = _calDate.toLocaleString("default", { month: "long", year: "numeric" });
+  const days = new Date(y, mo + 1, 0).getDate();
+  const first = new Date(y, mo, 1).getDay();
+  const active = new Set();
+  _auditCache.forEach(r => {
+    const d = new Date(r.created_at);
+    if (d.getFullYear() === y && d.getMonth() === mo) active.add(d.getDate());
+  });
+  let html = ["S","M","T","W","T","F","S"].map(d => `<span class="adm-cal-dow">${d}</span>`).join("");
+  for (let b = 0; b < first; b++) html += `<span class="adm-cal-cell empty"></span>`;
+  const today = new Date();
+  for (let d = 1; d <= days; d++) {
+    const isToday = today.getFullYear() === y && today.getMonth() === mo && today.getDate() === d;
+    const has = active.has(d);
+    const isSel = _dayFilter && _dayFilter.getFullYear() === y && _dayFilter.getMonth() === mo && _dayFilter.getDate() === d;
+    html += `<button type="button" class="adm-cal-cell${isToday ? " today" : ""}${isSel ? " sel" : ""}" data-day="${d}" ${has ? "" : "disabled"}>${d}${has ? '<span class="adm-cal-dot"></span>' : ""}</button>`;
+  }
+  host.innerHTML = html;
+  $$("#admCal .adm-cal-cell[data-day]").forEach(btn => btn.addEventListener("click", () => {
+    const dt = new Date(y, mo, parseInt(btn.dataset.day, 10));
+    _dayFilter = (_dayFilter && _dayFilter.toDateString() === dt.toDateString()) ? null : dt;
+    renderActivity(); renderCalendar();
+  }));
+}
+
+function renderAgenda() {
+  const host = $("#admAgenda");
+  if (!host || !window._ov) return;
+  const { c, m, drafts, hiddenJobs } = window._ov;
+  const items = [];
+  if (c) items.push([c, "comment(s) waiting for approval", "comments"]);
+  if (m) items.push([m, "unread contact message(s)", "messages"]);
+  if (drafts) items.push([drafts, "draft blog post(s) not yet published", "posts"]);
+  if (hiddenJobs) items.push([hiddenJobs, "hidden job opening(s)", "jobs"]);
+  host.innerHTML = items.length ? items.map(([n, txt, tab]) => `
+    <div class="adm-agenda-row">
+      <span class="adm-agenda-n">${n}</span>
+      <span class="adm-agenda-t">${txt}</span>
+      <button class="adm-btn" type="button" data-goto="${tab}">Manage ›</button>
+    </div>`).join("") : `<p class="adm-empty">🎉 Nothing needs attention. You're all set.</p>`;
+  $$("#admAgenda [data-goto]").forEach(b => b.addEventListener("click", () => {
+    const t = document.querySelector(`.adm-tab[data-tab="${b.dataset.goto}"]`);
+    if (t) t.click();
+  }));
+}
+
+/* Widget wiring (runs once) */
+(function () {
+  const cp = $("#calPrev"), cn = $("#calNext"), vfl = $("#admViewFullLog");
+  if (cp) cp.addEventListener("click", () => { _calDate = new Date(_calDate.getFullYear(), _calDate.getMonth() - 1, 1); renderCalendar(); });
+  if (cn) cn.addEventListener("click", () => { _calDate = new Date(_calDate.getFullYear(), _calDate.getMonth() + 1, 1); renderCalendar(); });
+  if (vfl) vfl.addEventListener("click", () => { const b = document.querySelector('.adm-tab[data-tab="audit"]'); if (b) b.click(); });
+})();

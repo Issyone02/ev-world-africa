@@ -96,6 +96,49 @@
         <!-- OVERVIEW -->
         <section class="adm-panel active" id="panel-overview">
           <div class="adm-stats" id="admStats"></div>
+
+          <div class="adm-ov-grid">
+            <div class="adm-ov-card">
+              <h3>🕒 Last Activity</h3>
+              <div id="admActivityWrap"></div>
+              <button class="adm-link" id="admViewFullLog" type="button">
+                View full immutable audit log ›
+              </button>
+            </div>
+            <div class="adm-ov-card">
+              <h3>📅 Activity Calendar</h3>
+              <div class="adm-cal-head">
+                <button
+                  class="adm-cal-nav"
+                  id="calPrev"
+                  type="button"
+                  aria-label="Previous month"
+                >
+                  ‹
+                </button>
+                <b id="calTitle"></b>
+                <button
+                  class="adm-cal-nav"
+                  id="calNext"
+                  type="button"
+                  aria-label="Next month"
+                >
+                  ›
+                </button>
+              </div>
+              <div class="adm-cal" id="admCal"></div>
+              <p class="adm-cal-legend">
+                <span class="dot"></span> day has activity · click a day to
+                filter
+              </p>
+            </div>
+          </div>
+
+          <div class="adm-ov-card adm-agenda">
+            <h3>⚠️ Needs Attention</h3>
+            <div id="admAgenda"></div>
+          </div>
+
           <div class="adm-note">
             💡 Tip: use the tabs above to add, edit, or delete content. Changes
             appear on the live site immediately. The developer can also edit
