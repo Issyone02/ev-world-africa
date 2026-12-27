@@ -1239,26 +1239,65 @@ $("#yr").textContent=new Date().getFullYear();
 
 /* 1) ANY PAGE: upgrade post-card "blog.html" links to carry the post title.
       Markup-agnostic: finds the card heading regardless of wrapper classes. */
-function titleForLink(a){
-  const card = a.closest('.blog-card, .card-l, article, .blog-mini, .post-card, .hblog-card, .blog-info');
-  if (card){
-    const h = card.querySelector('h3, h4, .blog-title');
-    if (h) return h.textContent.trim();
+function isBlogLink(a){
+  if (!a || a.tagName !== "A") return false;
+  const href = a.getAttribute("href") || "";
+  if (/^https?:/i.test(href)) {
+    try { return /\/blog\.html$/.test(new URL(href).pathname); } catch { return false; }
   }
-  /* walk up: accept the first ancestor containing exactly ONE heading (the card);
-     stop at ancestors with many headings (the grid) to avoid grabbing a neighbour's title */
+  return /^(?:\.?\/)?blog\.html(?:[#?].*)?$/.test(href);
+}
+const HEAD_SEL = 'h1,h2,h3,h4,h5,h6,.blog-title';
+
+/* Four-strategy title finder — works with ANY card markup */
+function titleForLink(a){
+  /* 1) explicit data-post attribute (future-proof) */
+  const dp = a.closest('[data-post]');
+  if (dp) return dp.getAttribute('data-post');
+
+  /* 2) ancestor containing exactly ONE heading = the card */
   let el = a.parentElement;
   for (let d = 0; d < 6 && el; d++, el = el.parentElement){
-    const hs = el.querySelectorAll('h3, h4, .blog-title');
+    const hs = el.querySelectorAll(HEAD_SEL);
     if (hs.length === 1) return hs[0].textContent.trim();
     if (hs.length > 1) break;
   }
-  return null;
+
+  /* 3) nearest preceding heading sibling (flat card markup) */
+  let p = a, guard = 0;
+  while (p && guard++ < 5){
+    let sib = p.previousElementSibling, n = 0;
+    while (sib && n++ < 4){
+      if (sib.matches && sib.matches(HEAD_SEL)) return sib.textContent.trim();
+      if (sib.querySelector){
+        const inner = sib.querySelector(HEAD_SEL);
+        if (inner && sib.querySelectorAll(HEAD_SEL).length === 1) return inner.textContent.trim();
+      }
+      sib = sib.previousElementSibling;
+    }
+    p = p.parentElement;
+  }
+
+  /* 4) geometry: nearest heading directly above the link, same column */
+  const ar = a.getBoundingClientRect();
+  let best = null, bestGap = Infinity;
+  document.querySelectorAll(HEAD_SEL).forEach(h => {
+    if (h.contains(a) || a.contains(h)) return;
+    const hr = h.getBoundingClientRect();
+    const overlap = Math.min(ar.right, hr.right) - Math.max(ar.left, hr.left);
+    if (overlap < Math.min(ar.width, hr.width) * 0.5) return;
+    const gap = ar.top - hr.bottom;
+    if (gap < -20 || gap > 260) return;
+    if (gap < bestGap){ bestGap = gap; best = h; }
+  });
+  return best ? best.textContent.trim() : null;
 }
+
 (function upgradeHomeBlogLinks(){
-  const SEL = 'a[href="blog.html"], a[href="./blog.html"]';
   const apply = () => {
-    document.querySelectorAll(SEL).forEach(a => {
+    $$("a").forEach(a => {
+      if (!isBlogLink(a)) return;
+      if ((a.search || "").includes("post=")) return;
       const title = titleForLink(a);
       if (title) a.href = 'blog.html?post=' + encodeURIComponent(title);
     });
@@ -1275,7 +1314,8 @@ function titleForLink(a){
   const raw = new URLSearchParams(location.search).get('post');
   if (!raw) return;
 
-  const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')
+    .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-');
   const dec  = decodeURIComponent(raw);
 
   // local array lives in this same script's scope
@@ -1310,14 +1350,16 @@ function titleForLink(a){
   }, 150);
 })();
 
-/* 1b) ANY PAGE (except blog.html): click a post's "Read More" → exact article. */
+/* 1b) ANY PAGE (except blog.html): click a post link → exact article. */
 document.addEventListener('click', function (e) {
-  if (document.getElementById('articleView')) return;          // we're on blog.html
-  const a = e.target.closest('a[href="blog.html"], a[href="./blog.html"], a[href="blog.html#"], a[href="./blog.html#"]');
-  if (!a) return;
+  if (document.getElementById('articleView')) return;          // blog.html handles itself
+  const a = e.target.closest('a');
+  if (!a || !isBlogLink(a)) return;
   if ((a.search || '').includes('post=')) return;              // already deep-linked
   const title = titleForLink(a);
   if (!title) return;                                          // nav "Blog" link → normal nav
   e.preventDefault();
-  location.href = 'blog.html?post=' + encodeURIComponent(title);
+  const url = 'blog.html?post=' + encodeURIComponent(title);
+  if (a.target === '_blank') window.open(url, '_blank');
+  else location.href = url;
 });
