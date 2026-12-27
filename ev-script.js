@@ -7,6 +7,7 @@ const EV_CONFIG = {
 
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const esc=s=>String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* Dropdowns: hover on desktop (CSS), click/tap everywhere (JS) */
 $$(".dbtn").forEach(b=>b.addEventListener("click",e=>{
