@@ -5131,3 +5131,42 @@ dialog.ps-lb .gal-next {
     align-items: center;
   }
 }
+
+/* ---- Partners: transparent cards + grayscale→color hover ---- */
+.ptr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 30px 18px;
+  align-items: center;
+  justify-items: center;
+}
+.ptr {
+  background: transparent !important; /* kill the white card */
+  border: 0 !important; /* kill any border */
+  box-shadow: none !important;
+  padding: 8px 12px;
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+.ptr img {
+  max-width: 130px;
+  max-height: 64px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: grayscale(100%); /* black & white by default */
+  opacity: 0.8;
+  transition:
+    filter 0.45s ease,
+    opacity 0.45s ease,
+    transform 0.45s ease;
+}
+.ptr:hover img {
+  filter: grayscale(0%); /* full brand colour on hover */
+  opacity: 1;
+  transform: scale(1.05);
+}
+.ptr span {
+  display: none;
+} /* safety: hide leftover placeholder text */
