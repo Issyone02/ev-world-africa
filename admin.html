@@ -160,33 +160,7 @@
             <h2>Blog Posts</h2>
             <button class="btn adm-add" id="addPostBtn">+ New Post</button>
           </div>
-          <div class="adm-export">
-            <label
-              >From<input type="date" id="expFrom" class="adm-sel"
-            /></label>
-            <label>To<input type="date" id="expTo" class="adm-sel" /></label>
-            <button class="adm-btn" id="expCsv" type="button">
-              Download CSV
-            </button>
-            <span class="adm-exp-count" id="expCount"></span>
-          </div>
-          <div class="adm-tools">
-            <input
-              type="search"
-              id="auditSearch"
-              class="adm-sel adm-search"
-              placeholder="Search logs (name, action, detail)…"
-            />
-            <select id="auditType" class="adm-sel">
-              <option value="all">All types</option>
-              <option value="auth">Logins / Logouts</option>
-              <option value="create">Created</option>
-              <option value="update">Updated</option>
-              <option value="delete">Deleted</option>
-              <option value="moderate">Moderation</option>
-            </select>
-          </div>
-          <div class="adm-list" id="auditList"></div>
+          <div class="adm-list" id="postList"></div>
         </section>
 
         <!-- COMMENTS -->
@@ -258,6 +232,32 @@
               Immutable record of all admin actions. Logs cannot be edited or
               deleted.
             </p>
+          </div>
+          <div class="adm-export">
+            <label
+              >From<input type="date" id="expFrom" class="adm-sel"
+            /></label>
+            <label>To<input type="date" id="expTo" class="adm-sel" /></label>
+            <button class="adm-btn" id="expCsv" type="button">
+              Download CSV
+            </button>
+            <span class="adm-exp-count" id="expCount"></span>
+          </div>
+          <div class="adm-tools">
+            <input
+              type="search"
+              id="auditSearch"
+              class="adm-sel adm-search"
+              placeholder="Search logs (name, action, detail)…"
+            />
+            <select id="auditType" class="adm-sel">
+              <option value="all">All types</option>
+              <option value="auth">Logins / Logouts</option>
+              <option value="create">Created</option>
+              <option value="update">Updated</option>
+              <option value="delete">Deleted</option>
+              <option value="moderate">Moderation</option>
+            </select>
           </div>
           <div class="adm-list" id="auditList"></div>
         </section>
