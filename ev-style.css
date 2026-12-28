@@ -125,6 +125,30 @@ h3 {
 .nav .dbtn:hover {
   background: #00000026;
 }
+
+/* ---- Active Page Indicator ---- */
+/* Main Nav Links (Home, Blog, Career, Contact) */
+.nav > li > a.active {
+  background: rgba(255, 255, 255, 0.15);
+  border-bottom: 2px solid #fff;
+  border-radius: 2px 2px 0 0;
+}
+
+/* Dropdown Parent Buttons (About Us, Services) */
+.nav > li.li-dd.active > .dbtn {
+  background: rgba(255, 255, 255, 0.15);
+  border-bottom: 2px solid #fff;
+  border-radius: 2px 2px 0 0;
+}
+
+/* Dropdown Child Links (e.g., About the Company, EV World Solutions) */
+.dd a.active {
+  background: #fdeaea !important; /* Light red background */
+  color: var(--red-dk) !important;
+  font-weight: 700;
+  border-left: 3px solid var(--red);
+  padding-left: 21px; /* Adjust padding to account for border */
+}
 .car {
   transition: transform 0.25s;
 }

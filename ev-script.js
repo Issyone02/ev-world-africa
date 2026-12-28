@@ -971,6 +971,36 @@ if (contactForm) {
 /* Footer year */
 $("#yr").textContent=new Date().getFullYear();
 
+/* ---- Active Navigation Link Highlighter ---- */
+(function highlightActiveNav() {
+  // Get current filename (e.g., "about.html", "services.html", or "" for index)
+  let path = window.location.pathname.split('/').pop();
+  if (!path || path === '') path = 'ev-index.html'; // Default to home
+
+  const navLinks = document.querySelectorAll('.nav a, .dd a');
+
+  navLinks.forEach(link => {
+    const href = link.getAttribute('href');
+    if (!href) return;
+
+    // Check for exact match (e.g., about.html)
+    // Or match with hash (e.g., services.html#solutions matches services.html)
+    const linkPath = href.split('#')[0];
+    
+    if (linkPath === path) {
+      link.classList.add('active');
+      
+      // If this is a dropdown child, also highlight the parent button
+      const parentLi = link.closest('.li-dd');
+      if (parentLi) {
+        parentLi.classList.add('active');
+        // Optional: Auto-open the dropdown on mobile/desktop if active
+        // parentLi.classList.add('open'); 
+      }
+    }
+  });
+})();
+
 /* ============================================================
    BLOG DEEP-LINK  —  homepage "Read More" → exact article
    ============================================================ */
