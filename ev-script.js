@@ -1129,12 +1129,13 @@ async function fetchLivePosts(limit) {
 
 function blogCardHTML(p, idx) {
   const safeTitle = p.title.replace(/"/g, '&quot;');
-  // Store title in data attribute for JS to read. No href needed.
+  // Use javascript:void(0) to prevent ANY default browser action.
+  // We rely 100% on the unified click handler below.
   const dataTitle = encodeURIComponent(p.title);
   
   return `
     <article class="lb-card rv" style="transition-delay:${idx * 100}ms">
-      <a class="lb-cover" href="#" data-post-title="${dataTitle}" aria-label="Read: ${safeTitle}">
+      <a class="lb-cover" href="javascript:void(0)" data-post-title="${dataTitle}" aria-label="Read: ${safeTitle}">
         <img src="${p.cover}" alt="${safeTitle}" loading="lazy" onerror="this.style.display='none'">
       </a>
       <div class="lb-body">
@@ -1142,8 +1143,8 @@ function blogCardHTML(p, idx) {
           <span>👤 ${esc(p.author)}</span>
           <span>💬 0 Comments</span>
         </div>
-        <h3><a href="#" data-post-title="${dataTitle}">${esc(p.title)}</a></h3>
-        <a class="lb-read" href="#" data-post-title="${dataTitle}">Read More →</a>
+        <h3><a href="javascript:void(0)" data-post-title="${dataTitle}">${esc(p.title)}</a></h3>
+        <a class="lb-read" href="javascript:void(0)" data-post-title="${dataTitle}">Read More →</a>
       </div>
     </article>`;
 }
