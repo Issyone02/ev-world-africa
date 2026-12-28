@@ -699,7 +699,7 @@ const BLOG_SEED = [
 
   /* 6. Navigating EV Charging (short intro on live site) */
   { title: "Navigating the World of EV Charging",
-    category: "Comprehensive Charging Solutions", date: "July 2, 2024", cover: "assets/blog-charging-option1.webp",
+    category: "Comprehensive Charging Solutions", date: "July 2, 2024", cover: "assets/blog-charging-options1.webp",
     excerpt: "A comprehensive guide to help you navigate the world of EV charging — from the basics of charger types to finding public stations and minimizing costs.",
     content: `<p>Navigating the world of EV charging can be overwhelming, especially for new EV owners. With a multitude of charging options, varying charging speeds, and different payment models, it's essential to have a clear understanding of how to effectively charge your electric vehicle.</p>
 <p>In this guide, we explain the basics of EV charging, including the different types of chargers and their respective charging speeds. We offer practical tips on finding and using public charging stations, including the use of mobile apps and navigation systems to locate chargers. Additionally, we cover the cost of EV charging, comparing the expenses of home charging versus public charging, and providing strategies to minimize costs.</p>
