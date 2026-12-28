@@ -1292,8 +1292,10 @@ function openBlogOverlay(post) {
       
       <img src="${post.cover || post.cover_url || ''}" alt="${post.title}" style="
         width: 100%;
-        max-height: 400px;
-        object-fit: cover;
+        height: auto;
+        max-height: 600px;
+        object-fit: contain;
+        background: #f4f4f4;
         border-radius: 10px;
         margin-bottom: 24px;
       " onerror="this.style.display='none'">
