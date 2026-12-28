@@ -443,10 +443,14 @@ async function fetchLivePosts(limit) {
 
 function blogCardHTML(p, idx) {
   const safeTitle = p.title.replace(/"/g, '&quot;');
-  const link = 'blog.html?post=' + encodeURIComponent(p.title);
+  // We use javascript:void(0) to prevent the browser from reloading the page.
+  // The click handler below will catch this and open the post via JS.
+  const link = 'javascript:void(0)'; 
+  const dataTitle = encodeURIComponent(p.title);
+  
   return `
     <article class="lb-card rv" style="transition-delay:${idx * 100}ms">
-      <a class="lb-cover" href="${link}" aria-label="Read: ${safeTitle}">
+      <a class="lb-cover" href="${link}" data-post-title="${dataTitle}" aria-label="Read: ${safeTitle}">
         <img src="${p.cover}" alt="${safeTitle}" loading="lazy" onerror="this.style.display='none'">
       </a>
       <div class="lb-body">
@@ -454,8 +458,8 @@ function blogCardHTML(p, idx) {
           <span>👤 ${esc(p.author)}</span>
           <span>💬 0 Comments</span>
         </div>
-        <h3><a href="${link}">${esc(p.title)}</a></h3>
-        <a class="lb-read" href="${link}">Read More →</a>
+        <h3><a href="${link}" data-post-title="${dataTitle}">${esc(p.title)}</a></h3>
+        <a class="lb-read" href="${link}" data-post-title="${dataTitle}">Read More →</a>
       </div>
     </article>`;
 }
@@ -1084,16 +1088,48 @@ function titleForLink(a){
   }, 150);
 })();
 
-/* 1b) ANY PAGE (except blog.html): click a post link → exact article. */
+/* 1b) ANY PAGE: Unified click handler for blog cards */
 document.addEventListener('click', function (e) {
-  if (document.getElementById('articleView')) return;          // blog.html handles itself
-  const a = e.target.closest('a');
-  if (!a || !isBlogLink(a)) return;
-  if ((a.search || '').includes('post=')) return;              // already deep-linked
-  const title = titleForLink(a);
-  if (!title) return;                                          // nav "Blog" link → normal nav
-  e.preventDefault();
-  const url = 'blog.html?post=' + encodeURIComponent(title);
-  if (a.target === '_blank') window.open(url, '_blank');
-  else location.href = url;
+  const a = e.target.closest('a[data-post-title]');
+  if (!a) return;
+  
+  e.preventDefault(); // Stop any navigation
+  
+  const encodedTitle = a.getAttribute('data-post-title');
+  const title = decodeURIComponent(encodedTitle);
+  
+  // If we are on the blog page, open the in-page reader
+  if (document.getElementById('articleView')) {
+     // Find the post in the current live list or seed
+     // We trigger the deep link logic manually by setting the URL hash/state without reloading
+     history.pushState(null, '', '?post=' + encodeURIComponent(title));
+     
+     // Manually trigger the open logic
+     if (typeof window.openBlogPost === 'function') {
+         // Try to find the post object from the rendered cards or fetch it
+         // Simplest way: re-use the deepLink logic by simulating a load
+         const raw = new URLSearchParams(location.search).get('post');
+         if (raw) {
+             // Trigger the existing deep link interval logic once
+             const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-');
+             const dec = decodeURIComponent(raw);
+             
+             // Check local seed first (fast)
+             const local = (typeof BLOG_SEED !== 'undefined' ? BLOG_SEED : []).find(p => norm(p.title) === norm(dec));
+             if (local) {
+                 window.openBlogPost(local);
+             } else {
+                 // Fetch from Supabase if not in seed
+                 fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&or=(slug.eq.${encodeURIComponent(raw)},title.eq.${encodeURIComponent(dec)})&limit=1`, {
+                     headers: { apikey: EV_CONFIG.supabaseKey }
+                 }).then(r => r.json()).then(d => {
+                     if (d && d[0]) window.openBlogPost(d[0]);
+                 });
+             }
+         }
+     }
+  } else {
+     // If we are on Home/Services, navigate to blog page with the post param
+     location.href = 'blog.html?post=' + encodeURIComponent(title);
+  }
 });
