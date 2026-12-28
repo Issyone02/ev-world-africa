@@ -1225,3 +1225,61 @@ document.addEventListener('click', function (e) {
     window.location.href = 'blog.html?post=' + encodeURIComponent(title);
   }
 });
+
+
+/* ---- Dynamic Blog Renderer for Services/Home (Smooth Navigation) ---- */
+async function renderServiceBlogPosts() {
+  const container = document.getElementById('svc-blog-grid');
+  if (!container) return;
+
+  // Fetch latest 3 published posts from Supabase
+  const { data: posts, error } = await supabase
+    .from('blog_posts')
+    .select('*')
+    .eq('published', true)
+    .order('created_at', { ascending: false })
+    .limit(3);
+
+  if (error || !posts || posts.length === 0) {
+    // Fallback to BLOG_SEED if Supabase fails or is empty
+    const seedPosts = typeof BLOG_SEED !== 'undefined' ? BLOG_SEED.slice(0, 3) : [];
+    if (seedPosts.length === 0) {
+      container.innerHTML = '<p>No posts available.</p>';
+      return;
+    }
+    posts = seedPosts;
+  }
+
+  // Generate Cards with data-post-title for JS handling
+  container.innerHTML = posts.map(post => `
+    <article class="svc rv" data-post-title="${encodeURIComponent(post.title)}">
+      <h3>${post.title}</h3>
+      <p>Read More →</p>
+    </article>
+  `).join('');
+
+  // Re-observe for animations
+  if (window._io) $$('.svc.rv', container).forEach(el => window._io.observe(el));
+}
+
+// Unified Click Handler for ALL Blog Cards (Prevents Reload/Flash)
+document.addEventListener('click', function(e) {
+  // Check if clicked element is a dynamic blog card
+  const card = e.target.closest('.svc[data-post-title]');
+  if (!card) return;
+
+  e.preventDefault(); // STOP THE RELOAD
+  
+  const title = decodeURIComponent(card.getAttribute('data-post-title'));
+  
+  // Navigate to blog page with post param (Deep Link Logic will handle opening)
+  // This is smoother than trying to inject content cross-page without a framework
+  window.location.href = `blog.html?post=${encodeURIComponent(title)}`;
+});
+
+// Initialize on DOM Ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', renderServiceBlogPosts);
+} else {
+  renderServiceBlogPosts();
+}
