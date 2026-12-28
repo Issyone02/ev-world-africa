@@ -1261,21 +1261,24 @@ function openBlogOverlay(post) {
   // Remove existing overlay if any
   const existing = document.getElementById('blog-overlay');
   if (existing) existing.remove();
-  
+
   // Create overlay
   const overlay = document.createElement('div');
   overlay.id = 'blog-overlay';
+  // Removed padding from here to allow full-width footer
   overlay.style.cssText = `
-    position: fixed;
-    inset: 0;
-    background: #fff;
-    z-index: 9999;
-    overflow-y: auto;
-    padding: 20px;
+    position: fixed; 
+    inset: 0; 
+    background: #fff; 
+    z-index: 9999; 
+    overflow-y: auto; 
+    display: flex;
+    flex-direction: column;
   `;
-  
-  overlay.innerHTML = `
-    <div style="max-width: 800px; margin: 0 auto; padding-top: 80px;">
+
+  // 1. Article Content (Centered)
+  const articleContent = `
+    <div style="max-width: 800px; margin: 0 auto; padding: 80px 20px 40px; width: 100%; box-sizing: border-box;">
       <button id="close-blog-overlay" style="
         position: fixed;
         top: 20px;
@@ -1293,9 +1296,8 @@ function openBlogOverlay(post) {
       <img src="${post.cover || post.cover_url || ''}" alt="${post.title}" style="
         width: 100%;
         height: auto;
-        max-height: 600px;
-        object-fit: contain;
-        background: #f4f4f4;
+        max-height: 500px;
+        object-fit: cover;
         border-radius: 10px;
         margin-bottom: 24px;
       " onerror="this.style.display='none'">
@@ -1314,17 +1316,59 @@ function openBlogOverlay(post) {
       </div>
     </div>
   `;
+
+  // 2. Contact & Footer (Full Width) - Copied from your HTML
+  const siteFooter = `
+    <section class="ct" style="margin-top: auto;">
+      <div class="wrap ct-grid">
+        <h2 class="fly-up" style="opacity:1; transform:none;">Contact</h2>
+        <p class="fly-up" style="opacity:1; transform:none;">
+          Block 8, Plot 5A, Wumego Crescent, off Christ Avenue, Lekki Phase 1,
+          Lagos, Nigeria.
+        </p>
+        <div class="fly-up" style="opacity:1; transform:none;">
+          <a class="mail" href="mailto:hello@evworldafrica.com">hello@evworldafrica.com</a>
+          <p>+234 (812) 515-6465<br />+234 (708) 774-2154</p>
+        </div>
+        <div class="fly-up" style="opacity:1; transform:none;">
+          <p class="soc-t">Socials</p>
+          <div class="socs">
+            <a href="https://www.linkedin.com/company/evworldafrica" target="_blank" rel="noopener" aria-label="LinkedIn"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.2 8h4.6v14.8H.2zM8.2 8h4.4v2h.06c.61-1.16 2.1-2.38 4.33-2.38 4.63 0 5.48 3.05 5.48 7.02v8.16h-4.6v-7.24c0-1.72-.03-3.94-2.4-3.94-2.4 0-2.77 1.87-2.77 3.81v7.37H8.2z"/></svg></a>
+            <a href="https://www.instagram.com/evworldafrica/" target="_blank" rel="noopener" aria-label="Instagram"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.5 6.5h.01" /></svg></a>
+            <a href="https://x.com/evworldafrica" target="_blank" rel="noopener" aria-label="X"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+            <a href="https://www.youtube.com/@evworldafrica" target="_blank" rel="noopener" aria-label="YouTube"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12z"/></svg></a>
+            <a href="https://www.facebook.com/evworldafrica" target="_blank" rel="noopener" aria-label="Facebook"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.25-1.5 1.55-1.5h1.65V3.6c-.3-.04-1.3-.13-2.45-.13-2.4 0-4.05 1.47-4.05 4.17V9.9H7.5V13h2.7v8z"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="ft">
+      <div class="wrap">
+        <p class="fly-up" style="opacity:1; transform:none;">
+          &copy; <span id="yr">${new Date().getFullYear()}</span> EV World Africa. All rights reserved.
+        </p>
+        <p class="fly-up" style="opacity:1; transform:none;">
+          <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp;
+          <a href="terms.html">Terms</a> &nbsp;·&nbsp;
+          <a href="sitemap.html">Site Map</a>
+        </p>
+      </div>
+    </footer>
+  `;
+
+  overlay.innerHTML = articleContent + siteFooter;
   
   document.body.appendChild(overlay);
   document.body.style.overflow = 'hidden'; // Prevent background scroll
-  
+
   // Close button
   document.getElementById('close-blog-overlay').addEventListener('click', () => {
     overlay.remove();
     document.body.style.overflow = '';
     history.back(); // Go back in history
   });
-  
+
   // Update URL
   history.pushState({ blogOverlay: true }, '', '?post=' + encodeURIComponent(post.title));
 }
