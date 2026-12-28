@@ -4612,15 +4612,8 @@ html {
 }
 
 /* Offset anchored sections so they don't hide behind the fixed header */
-section[id],
-div[id] {
-  scroll-margin-top: 130px !important; /* Increased to ensure clear visibility below header */
-  display: block;
-}
-
-/* Specific overrides for problematic sections */
-#team, #internships, #contact {
-  scroll-margin-top: 140px !important; /* Extra space for these specific sections */
+section[id] {
+  scroll-margin-top: 100px; /* Adjust if your header is taller/shorter */
 }
 
 /* ---- Fix "Why Choose Us" image on mobile: full-width, heads + bikes visible ---- */
