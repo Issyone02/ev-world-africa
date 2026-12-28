@@ -1064,14 +1064,28 @@ function titleForLink(a){
 
   const findRemote = async () => {
     if (typeof EV_CONFIG === 'undefined' || !EV_CONFIG.supabaseUrl) return null;
-    const q = `select=*&or=(slug.eq.${encodeURIComponent(raw)},title.eq.${encodeURIComponent(dec)})&limit=1`;
     try {
-      const r = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?${q}`, {
+      // Fetch all published posts (lightweight query)
+      const r = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&published=eq.true&order=created_at.desc`, {
         headers: { apikey: EV_CONFIG.supabaseKey, Authorization: `Bearer ${EV_CONFIG.supabaseKey}` }
       });
-      const d = await r.json();
-      return Array.isArray(d) && d.length ? d[0] : null;
-    } catch { return null; }
+      const posts = await r.json();
+      
+      if (!Array.isArray(posts)) return null;
+      
+      // Find the matching post in JavaScript (handles special characters perfectly)
+      return posts.find(p => {
+        const pTitle = String(p.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const searchTitle = dec.trim().toLowerCase().replace(/\s+/g, ' ');
+        const searchSlug = raw.trim().toLowerCase();
+        
+        return p.slug === searchSlug || pTitle === searchTitle || pTitle === norm(raw);
+      }) || null;
+      
+    } catch (e) {
+      console.warn("Supabase fetch error:", e);
+      return null;
+    }
   };
 
   const open = (post) => { if (post) { window.openBlogPost(post); history.replaceState(null,'',location.pathname); } };
