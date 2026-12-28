@@ -5304,3 +5304,31 @@ dialog.ps-lb .gal-next {
 #internships {
   scroll-margin-top: 140px !important; /* Compensate for the extra top padding in HTML */
 }
+
+/* ---- Team LinkedIn Icons & Clickable Photos ---- */
+.mem-img-link {
+  display: block;
+  transition: transform 0.3s ease;
+}
+.mem-img-link:hover {
+  transform: scale(1.03); /* Subtle zoom on hover */
+}
+.mem-social {
+  margin-top: 12px;
+}
+.mem-social a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f0f0f0;
+  color: #0077b5; /* LinkedIn Blue */
+  transition: all 0.25s ease;
+}
+.mem-social a:hover {
+  background: #0077b5;
+  color: #fff;
+  transform: translateY(-2px);
+}
