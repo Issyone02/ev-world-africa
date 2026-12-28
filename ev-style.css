@@ -5486,3 +5486,21 @@ dialog.ps-lb .gal-next {
   transform: translateX(-50%) translateY(0);
   opacity: 1;
 }
+
+/* ---- Blog Card Category Badge ---- */
+.lb-cat-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 4px 10px;
+  border-radius: 4px;
+  z-index: 2;
+  pointer-events: none; /* Let clicks pass through to the link */
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}

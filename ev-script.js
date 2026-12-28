@@ -440,10 +440,14 @@ function blogCardHTML(p, idx) {
   const dataTitle = encodeURIComponent(p.title);
   const count = p.commentCount || 0;
   const commentText = count === 1 ? '1 Comment' : `${count} Comments`;
+  const category = p.category || 'News';
+  
   return `
     <article class="lb-card rv" style="transition-delay:${idx * 100}ms">
       <a class="lb-cover" href="javascript:void(0)" data-post-title="${dataTitle}" aria-label="Read: ${safeTitle}">
         <img src="${p.cover}" alt="${safeTitle}" loading="lazy" onerror="this.style.display='none'">
+        <!-- Category Badge Overlay -->
+        <span class="lb-cat-badge">${esc(category)}</span>
       </a>
       <div class="lb-body">
         <div class="lb-meta">
