@@ -426,7 +426,8 @@ function normalizePost(p) {
     excerpt: p.excerpt || '',
     content: p.content || '',
     author: p.author || 'EV World Africa',
-    published: p.published !== false
+    published: p.published !== false,
+    commentCount: p.commentCount !== undefined ? p.commentCount : 0
   };
 }
 
@@ -1176,20 +1177,52 @@ function normalizePost(p) {
 async function fetchLivePosts(limit) {
   if (!EV_CONFIG.supabaseUrl) return null;
   try {
+    // 1. Fetch posts
     const r = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&published=eq.true&order=created_at.desc&limit=${limit}`, {
       headers: { apikey: EV_CONFIG.supabaseKey }
     });
-    const d = await r.json();
-    return Array.isArray(d) && d.length ? d.map(normalizePost) : null;
+    const posts = await r.json();
+    if (!Array.isArray(posts) || !posts.length) return null;
+
+    // 2. Fetch comment counts for each post in parallel
+    const postsWithCounts = await Promise.all(posts.map(async (p) => {
+      try {
+        // We use the 'Prefer: count=exact' header to get the count without downloading all comments
+        const cRes = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_comments?post_id=eq.${encodeURIComponent(p.title)}&approved=eq.true&select=id`, {
+          headers: { 
+            apikey: EV_CONFIG.supabaseKey, 
+            Prefer: 'count=exact' 
+          }
+        });
+        
+        // Extract count from Content-Range header (e.g., "0-5/10")
+        const contentRange = cRes.headers.get('content-range');
+        let count = 0;
+        if (contentRange) {
+          const parts = contentRange.split('/');
+          if (parts[1]) count = parseInt(parts[1]) || 0;
+        } else {
+          // Fallback if header missing (shouldn't happen with Prefer: count=exact)
+          const comments = await cRes.json();
+          count = Array.isArray(comments) ? comments.length : 0;
+        }
+        
+        return { ...p, commentCount: count };
+      } catch (e) {
+        return { ...p, commentCount: 0 };
+      }
+    }));
+
+    return postsWithCounts.map(normalizePost);
   } catch { return null; }
 }
 
 function blogCardHTML(p, idx) {
   const safeTitle = p.title.replace(/"/g, '&quot;');
-  // Use javascript:void(0) to prevent ANY default browser action.
-  // We rely 100% on the unified click handler below.
   const dataTitle = encodeURIComponent(p.title);
-  
+  const count = p.commentCount || 0;
+  const commentText = count === 1 ? '1 Comment' : `${count} Comments`;
+
   return `
     <article class="lb-card rv" style="transition-delay:${idx * 100}ms">
       <a class="lb-cover" href="javascript:void(0)" data-post-title="${dataTitle}" aria-label="Read: ${safeTitle}">
@@ -1198,7 +1231,7 @@ function blogCardHTML(p, idx) {
       <div class="lb-body">
         <div class="lb-meta">
           <span>👤 ${esc(p.author)}</span>
-          <span>💬 0 Comments</span>
+          <span>💬 ${commentText}</span>
         </div>
         <h3><a href="javascript:void(0)" data-post-title="${dataTitle}">${esc(p.title)}</a></h3>
         <a class="lb-read" href="javascript:void(0)" data-post-title="${dataTitle}">Read More →</a>
