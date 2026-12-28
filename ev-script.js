@@ -546,9 +546,93 @@ window.openBlogPost = function (postOrIndex) {
   if (blogHero) blogHero.hidden = true;
   if (blogList) blogList.hidden = true;
   if (articleView) articleView.hidden = false;
+  
   window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
   loadComments(post.title);
+  
+  // NEW: Load Related Posts & Categories
+  loadRelatedContent(post);
 };
+
+/* ---- NEW: Load Related Posts & Category Pills ---- */
+async function loadRelatedContent(currentPost) {
+  const container = document.getElementById('relatedPostsContainer');
+  const grid = document.getElementById('relatedPostsGrid');
+  const catContainer = document.getElementById('categoryNavContainer');
+  const catPills = document.getElementById('categoryPills');
+  
+  if (!container || !grid) return;
+
+  // Reset
+  grid.innerHTML = '<p style="color:#888; font-size:0.9rem;">Loading related articles...</p>';
+  container.style.display = 'block';
+  
+  // 1. Fetch Related Posts (Same Category, excluding current)
+  let relatedPosts = [];
+  if (EV_CONFIG.supabaseUrl) {
+    try {
+      // Fetch 4 posts from same category
+      const res = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&category=eq.${encodeURIComponent(currentPost.category)}&published=eq.true&order=created_at.desc&limit=4`, {
+        headers: { apikey: EV_CONFIG.supabaseKey }
+      });
+      const data = await res.json();
+      
+      // Filter out the current post
+      relatedPosts = (Array.isArray(data) ? data : []).filter(p => p.title !== currentPost.title);
+      
+      // If we have less than 3, fetch more from "Latest" to fill the gap
+      if (relatedPosts.length < 3) {
+        const limit = 4 - relatedPosts.length;
+        const res2 = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&published=eq.true&order=created_at.desc&limit=${limit}`, {
+           headers: { apikey: EV_CONFIG.supabaseKey }
+        });
+        const data2 = await res2.json();
+        const extras = (Array.isArray(data2) ? data2 : []).filter(p => p.title !== currentPost.title && !relatedPosts.find(rp => rp.title === p.title));
+        relatedPosts = [...relatedPosts, ...extras];
+      }
+    } catch (e) {
+      console.warn("Failed to fetch related posts", e);
+    }
+  }
+  
+  // Fallback to Seed if Supabase fails or returns nothing
+  if (relatedPosts.length === 0 && typeof BLOG_SEED !== 'undefined' && BLOG_SEED.length > 0) {
+     relatedPosts = BLOG_SEED.filter(p => p.title !== currentPost.title).slice(0, 3);
+  }
+
+  // Render Related Cards
+  if (relatedPosts.length > 0) {
+    grid.innerHTML = relatedPosts.slice(0, 3).map(p => `
+      <div class="related-card" onclick="window.openBlogPost(${JSON.stringify(p).replace(/"/g, '&quot;')})">
+        <img src="${p.cover || p.cover_url || ''}" alt="${p.title}" onerror="this.style.display='none'">
+        <div class="related-card-body">
+          <span>${p.category || 'News'}</span>
+          <h4>${p.title}</h4>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    container.style.display = 'none';
+  }
+
+  // 2. Render Category Pills
+  if (catContainer && catPills) {
+    const categories = ['Policy & Regulation', 'Fleet & Mobility', 'Sustainability', 'Training & Skills', 'Advocacy'];
+    // Ensure current category is included if not in list
+    if (currentPost.category && !categories.includes(currentPost.category)) {
+      categories.unshift(currentPost.category);
+    }
+    
+    catPills.innerHTML = categories.map(cat => {
+      // Link back to blog.html (which will show all posts, ideally filtered later)
+      // For now, we just link to the main blog page. 
+      // Advanced: We could pass ?category=xyz but the current blog.html doesn't filter by URL param yet.
+      return `<a href="blog.html" class="cat-pill">${cat}</a>`;
+    }).join('');
+    
+    catContainer.style.display = 'block';
+  }
+}
 
 function closeArticle() {
   if (!articleView || articleView.hidden) return;
