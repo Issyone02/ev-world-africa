@@ -826,6 +826,7 @@ $("#yr").textContent=new Date().getFullYear();
    ============================================================ */
 function isBlogLink(a){
   if (!a || a.tagName !== "A") return false;
+  if (a.closest(".nav, .sitemap-grid")) return false;
   const href = a.getAttribute("href") || "";
   if (/^https?:/i.test(href)) { try { return /\/blog\.html$/.test(new URL(href).pathname); } catch { return false; } }
   return /^(?:\.?\/)?blog\.html(?:[#?].*)?$/.test(href);
@@ -967,3 +968,27 @@ document.addEventListener('click', function (e) {
   if (a.target === '_blank') window.open(url, '_blank');
   else location.href = url;
 });
+
+
+/* ---- Keep the clicked section in place while content loads ---- */
+(function keepAnchorInPlace() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const target = id && document.getElementById(id);
+  if (!target || !("ResizeObserver" in window)) return;
+
+  // Runs again every time the page height changes
+  const observer = new ResizeObserver(() =>
+    target.scrollIntoView({ behavior: "instant", block: "start" })
+  );
+
+  // Let go as soon as the visitor takes control
+  const events = ["wheel", "touchstart", "pointerdown", "keydown"];
+  const stop = () => {
+    observer.disconnect();
+    events.forEach(e => removeEventListener(e, stop));
+  };
+  events.forEach(e => addEventListener(e, stop, { passive: true }));
+
+  observer.observe(document.body);
+  setTimeout(stop, 8000); // safety limit
+})();

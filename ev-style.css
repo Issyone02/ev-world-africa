@@ -5505,3 +5505,5 @@ dialog.ps-lb .gal-next {
   pointer-events: none; /* Let clicks pass through to the link */
   box-shadow: 0 2px 8px rgba(0,0,0,0.2);
 }
+
+#info, #form, #map { scroll-margin-top: 100px; }
