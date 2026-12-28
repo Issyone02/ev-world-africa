@@ -1,3 +1,4 @@
+/* ---- admin.js ---- */
 "use strict";
 /* ============ EV WORLD ADMIN — Supabase Auth + CRUD ============ */
 const CFG = {
@@ -54,7 +55,8 @@ async function api(path, opts = {}) {
   });
   if (res.status === 401) { logout(); throw new Error("Session expired — sign in again."); }
   if (!res.ok) { const t = await res.text(); throw new Error(t || res.statusText); }
-  return res.status === 204 ? null : res.json();
+  const text = await res.text();
+return text ? JSON.parse(text) : null;
 }
 async function login(email, password) {
   const res = await fetch(CFG.url + "/auth/v1/token?grant_type=password", {
@@ -179,7 +181,7 @@ async function loadApps() {
     <div class="adm-row">
       <div class="adm-row-main"><b>${esc(r.name)}</b> <small>${esc(r.role)}</small>
         <p>📧 ${esc(r.email)} ${r.phone ? "· 📱 " + esc(r.phone) : ""}</p>
-        ${r.cv_link ? `<a href="${esc(r.cv_link)}" target="_blank" class="adm-cv">View CV ↗</a>` : ""}
+        ${/^https?:\/\//i.test(r.cv_link || "") ? `<a href="${esc(r.cv_link)}" target="_blank" class="adm-cv">View CV ↗</a>` : ""}
         ${r.message ? `<p class="adm-msg-note">${esc(r.message)}</p>` : ""}
       </div>
       <div class="adm-row-acts"><button class="adm-btn del" onclick="delRow('job_applications',${r.id},'appList')">Delete</button></div>
@@ -189,10 +191,13 @@ async function loadApps() {
 /* ---------- Generic delete ---------- */
 async function delRow(table, id, listEl) {
   if (!confirm("Delete this item permanently?")) return;
-  await logAction("DELETE_ITEM", table, id, { listEl });
-  await api(`/rest/v1/${table}?id=eq.${id}`, { method: "DELETE" });
-  const fn = { postList: loadPosts, commentList: loadComments, tsList: loadTs, galList: loadGal, appList: loadApps }[listEl];
-  fn(); loadStats();
+  try {
+    await api(`/rest/v1/${table}?id=eq.${id}`, { method: "DELETE" });
+    await logAction("DELETE_ITEM", table, id, { listEl });
+    const fn = { postList: loadPosts, commentList: loadComments, tsList: loadTs, galList: loadGal,
+                 appList: loadApps, jobList: loadJobs, messageList: loadMessages }[listEl];
+    fn(); loadStats(); notify("Deleted.");
+  } catch (e) { notify("Could not delete: " + e.message, true); }
 }
 async function toggleApprove(id, val) {
   await logAction(val ? "APPROVE_COMMENT" : "UNAPPROVE_COMMENT", "blog_comments", id, { approved: val });
@@ -213,26 +218,38 @@ function openEditor(title, table, id, fields) {
     return `<label>${esc(f.label)}<input type="${f.type || "text"}" name="${f.name}" value="${esc(v)}" ${f.required ? "required" : ""} maxlength="${f.max || 500}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ""}></label>`;
   }).join("") + `<div class="adm-form-acts"><button type="submit" class="btn">${id ? "Save Changes" : "Create"}</button><button type="button" class="adm-btn" id="editCancel">Cancel</button></div>`;
   $("#editCancel").onclick = () => dlg.close();
+  addUploaders();
   dlg.showModal();
 }
 form.addEventListener("submit", async e => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form).entries());
-  // coerce numbers/bools
+  const badLink = IMAGE_FIELDS.some(f =>
+    data[f] && !/^(https:\/\/|\/?assets\/)[^\s"'<>]+$/i.test(data[f]));
+  if (badLink) return notify("Image links must start with https:// or assets/ and have no spaces or quotes.", true);
+
   if (data.rating) data.rating = parseInt(data.rating) || 5;
   if (data.published !== undefined) data.published = data.published === "true";
   if (data.active !== undefined) data.active = data.active === "true";
-  const verb = editing.id ? "UPDATE" : "CREATE";
-  if (editing.id) {
-    await api(`/rest/v1/${editing.table}?id=eq.${editing.id}`, { method: "PATCH", body: JSON.stringify(data) });
-    await logAction(`${verb}_${editing.table.toUpperCase()}`, editing.table, editing.id, data);
-  } else {
-    const created = await api(`/rest/v1/${editing.table}`, { method: "POST", body: JSON.stringify(data), headers: { Prefer: "return=representation" } });
-    await logAction(`${verb}_${editing.table.toUpperCase()}`, editing.table, created?.[0]?.id ?? null, data);
-  }
-  dlg.close(); loadAll();
+
+  const { table, id } = editing;
+  const save = form.querySelector('[type="submit"]');
+  save.disabled = true;
+  try {
+    const rows = await api(`/rest/v1/${table}${id ? `?id=eq.${id}` : ""}`, {
+      method: id ? "PATCH" : "POST",
+      body: JSON.stringify(data),
+      headers: { Prefer: "return=representation" }
+    });
+    if (!rows?.length) throw new Error("Nothing was saved. Check your permissions.");
+    await logAction(`${id ? "UPDATE" : "CREATE"}_${table.toUpperCase()}`, table, rows[0].id, data);
+    dlg.close();
+    notify("Saved.");
+    loadAll();
+  } catch (err) {
+    notify("Could not save: " + err.message, true);
+  } finally { save.disabled = false; }
 });
-$("#editClose").onclick = () => dlg.close();
 
 /* ---------- Field definitions ---------- */
 const POST_FIELDS = [
@@ -468,7 +485,7 @@ function renderAuditList() {
         <div class="adm-audit-sentence">${esc(h.sentence)}${h.context ? ` <span class="adm-audit-ctx">${esc(h.context)}</span>` : ""}</div>
         <div class="adm-audit-meta">by <b>${esc(r.user_email)}</b> · ${new Date(r.created_at).toLocaleString()}</div>
         <details class="adm-audit-details"><summary>View technical details</summary>
-          <div class="adm-audit-content"><pre>${JSON.stringify({ action: r.action_type, table: r.target_table, id: r.target_id, ...r.details }, null, 2)}</pre></div>
+          <div class="adm-audit-content"><pre>${esc(JSON.stringify({ action: r.action_type, table: r.target_table, id: r.target_id, ...r.details }, null, 2))}</pre></pre></div>
         </details>
       </div>
     </div>`;
@@ -518,7 +535,7 @@ function timeAgo(d) {
 }
 
 async function loadActivity() {
-  const rows = await api("/rest/v1/admin_audit_logs?select=action_type,user_email,created_at,target_table,target_id&order=created_at.desc&limit=2000").catch(() => []);
+  const rows = await api("/rest/v1/admin_audit_logs?select=*&order=created_at.desc&limit=2000").catch(() => []);
   _auditCache = rows || [];
   renderActivity();
   renderCalendar();
@@ -685,3 +702,58 @@ function renderAgenda() {
     });
   }
 })();
+
+
+/* ---- Messages ---- */
+function notify(text, isError = false) {
+  const box = document.createElement("div");
+  box.setAttribute("role", isError ? "alert" : "status");
+  box.textContent = text;
+  box.style.cssText = `position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+    z-index:999;max-width:90vw;padding:12px 20px;border-radius:8px;color:#fff;
+    font-weight:600;background:${isError ? "#dc2626" : "#047857"}`;
+  (dlg.open ? dlg : document.body).appendChild(box);
+  setTimeout(() => box.remove(), isError ? 6000 : 3000);
+}
+
+/* ---- Image upload ---- */
+const IMAGE_FIELDS = ["cover_url", "logo_url", "image_url"];
+const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+async function uploadImage(file) {
+  const ext = IMAGE_TYPES[file.type];
+  if (!ext) throw new Error("Use a JPG, PNG or WebP image.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Image must be 5 MB or smaller.");
+  const name = `${crypto.randomUUID()}.${ext}`;
+  const res = await fetch(`${CFG.url}/storage/v1/object/site-images/${name}`, {
+    method: "POST",
+    headers: { apikey: CFG.key, Authorization: "Bearer " + TOKEN, "Content-Type": file.type },
+    body: file
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Upload failed.");
+  }
+  return `${CFG.url}/storage/v1/object/public/site-images/${name}`;
+}
+
+function addUploaders() {
+  IMAGE_FIELDS.forEach(field => {
+    const urlBox = form.querySelector(`input[name="${field}"]`);
+    if (!urlBox) return;
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = Object.keys(IMAGE_TYPES).join(",");
+    urlBox.after(picker);
+    picker.addEventListener("change", async () => {
+      if (!picker.files[0]) return;
+      const save = form.querySelector('[type="submit"]');
+      save.disabled = true;
+      try {
+        urlBox.value = await uploadImage(picker.files[0]);
+        notify("Image uploaded. Now save your changes.");
+      } catch (e) { notify(e.message, true); }
+      finally { save.disabled = false; }
+    });
+  });
+}

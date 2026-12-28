@@ -445,7 +445,7 @@ function blogCardHTML(p, idx) {
   return `
     <article class="lb-card rv" style="transition-delay:${idx * 100}ms">
       <a class="lb-cover" href="javascript:void(0)" data-post-title="${dataTitle}" aria-label="Read: ${safeTitle}">
-        <img src="${p.cover}" alt="${safeTitle}" loading="lazy" onerror="this.style.display='none'">
+        <img src="${esc(p.cover)}" alt="${safeTitle}" loading="lazy" onerror="this.style.display='none'">
         <!-- Category Badge Overlay -->
         <span class="lb-cat-badge">${esc(category)}</span>
       </a>
@@ -583,7 +583,7 @@ async function loadRelatedContent(currentPost) {
   if (relatedPosts.length > 0) {
     grid.innerHTML = relatedPosts.slice(0, 3).map(p => `
       <div class="related-card" onclick="window.openBlogPost(${JSON.stringify(p).replace(/"/g, '&quot;')})">
-        <img src="${p.cover || p.cover_url || ''}" alt="${p.title}" onerror="this.style.display='none'">
+        <img src="${esc(p.cover || p.cover_url)}" alt="${esc(p.title)}" onerror="this.style.display='none'">
         <div class="related-card-body">
           <span>${p.category || 'News'}</span>
           <h4>${p.title}</h4>
@@ -907,7 +907,7 @@ function openBlogOverlay(post) {
   const articleContent = `
     <div style="max-width: 800px; margin: 0 auto; padding: 80px 20px 40px; width: 100%; box-sizing: border-box;">
       <button id="close-blog-overlay" style="position: fixed; top: 20px; left: 20px; background: var(--red); color: #fff; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: 700; z-index: 10000;">← Back</button>
-      <img src="${post.cover || post.cover_url || ''}" alt="${post.title}" style="width: 100%; height: auto; max-height: 500px; object-fit: cover; border-radius: 10px; margin-bottom: 24px;" onerror="this.style.display='none'">
+      <img src="${esc(post.cover || post.cover_url)}" alt="${esc(post.title)}" style="width: 100%; height: auto; max-height: 500px; object-fit: cover; border-radius: 10px; margin-bottom: 24px;" onerror="this.style.display='none'">
       <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
         <span style="color: var(--red); font-weight: 700; text-transform: uppercase; font-size: 0.85rem;">${post.category || 'News'}</span>
         <span style="color: #888; font-size: 0.85rem;">${post.date || new Date(post.created_at).toLocaleDateString()}</span>
