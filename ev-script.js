@@ -795,18 +795,30 @@ $("#yr").textContent=new Date().getFullYear();
 
 /* ---- Active Navigation Link Highlighter ---- */
 (function highlightActiveNav() {
+  // Get current filename (e.g., "about.html", "services.html", or "" for index)
   let path = window.location.pathname.split('/').pop();
-  if (!path || path === '') path = 'ev-index.html';
+  if (!path || path === '') path = 'ev-index.html'; // Default to home
+
   const navLinks = document.querySelectorAll('.nav a, .dd a');
-  navLinks.forEach(link => {
-    const href = link.getAttribute('href'); if (!href) return;
-    const linkPath = href.split('#')[0];
-    if (linkPath === path) {
-      link.classList.add('active');
-      const parentLi = link.closest('.li-dd');
-      if (parentLi) parentLi.classList.add('active');
-    }
-  });
+
+  // Use setTimeout to avoid interfering with browser scroll restoration
+  setTimeout(() => {
+    navLinks.forEach(link => {
+      const href = link.getAttribute('href');
+      if (!href) return;
+
+      const linkPath = href.split('#')[0];
+      
+      if (linkPath === path) {
+        link.classList.add('active');
+        
+        const parentLi = link.closest('.li-dd');
+        if (parentLi) {
+          parentLi.classList.add('active');
+        }
+      }
+    });
+  }, 100); // Wait 100ms after load before applying active classes
 })();
 
 /* ============================================================

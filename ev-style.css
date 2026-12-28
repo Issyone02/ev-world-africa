@@ -5316,17 +5316,18 @@ dialog.ps-lb .gal-next {
 
 
 /* ---- FORCE FIX: Careers Page Anchor Scrolling ---- */
-#internships,
-#benefits,
-#apply,
-#open-roles {
-  scroll-margin-top: 120px !important; /* Force clear header + extra breathing room */
-  display: block; /* Ensure they are treated as block targets */
+#internships, 
+#benefits, 
+#apply, 
+#open-roles,
+#contact {
+  scroll-margin-top: 140px !important; /* Increased from 120px/140px to be safe */
+  scroll-snap-align: start; /* Helps browser lock onto the section */
 }
 
-/* Specific override for the internship section which has inline padding */
+/* Specific override for internship which has inline padding */
 #internships {
-  scroll-margin-top: 140px !important; /* Compensate for the extra top padding in HTML */
+  scroll-margin-top: 150px !important; 
 }
 
 /* ---- Team LinkedIn Icons & Clickable Photos ---- */
