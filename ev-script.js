@@ -1102,48 +1102,96 @@ function titleForLink(a){
   }, 150);
 })();
 
-/* 1b) ANY PAGE: Unified click handler for blog cards */
-document.addEventListener('click', function (e) {
-  const a = e.target.closest('a[data-post-title]');
-  if (!a) return;
+/* ---- Shared blog-card renderer (Supabase-first, seed fallback) ---- */
+function normalizePost(p) {
+  return {
+    title: p.title || '',
+    category: p.category || 'News',
+    date: p.date || (p.created_at ? new Date(p.created_at).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }) : ''),
+    cover: p.cover || p.cover_url || '',
+    excerpt: p.excerpt || '',
+    content: p.content || '',
+    author: p.author || 'EV World Africa',
+    published: p.published !== false
+  };
+}
+
+async function fetchLivePosts(limit) {
+  if (!EV_CONFIG.supabaseUrl) return null;
+  try {
+    const r = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&published=eq.true&order=created_at.desc&limit=${limit}`, {
+      headers: { apikey: EV_CONFIG.supabaseKey }
+    });
+    const d = await r.json();
+    return Array.isArray(d) && d.length ? d.map(normalizePost) : null;
+  } catch { return null; }
+}
+
+function blogCardHTML(p, idx) {
+  const safeTitle = p.title.replace(/"/g, '&quot;');
+  const link = 'blog.html?post=' + encodeURIComponent(p.title);
+  return `
+    <article class="lb-card rv" style="transition-delay:${idx * 100}ms">
+      <a class="lb-cover" href="${link}" aria-label="Read: ${safeTitle}">
+        <img src="${p.cover}" alt="${safeTitle}" loading="lazy" onerror="this.style.display='none'">
+      </a>
+      <div class="lb-body">
+        <div class="lb-meta">
+          <span>👤 ${esc(p.author)}</span>
+          <span>💬 0 Comments</span>
+        </div>
+        <h3><a href="${link}">${esc(p.title)}</a></h3>
+        <a class="lb-read" href="${link}">Read More →</a>
+      </div>
+    </article>`;
+}
+
+async function renderLatestPosts(container, count) {
+  if (!container) return;
+  const live = await fetchLivePosts(count);
+  // Fallback to BLOG_SEED only if Supabase fails AND seed has data
+  const posts = live || (typeof BLOG_SEED !== 'undefined' && BLOG_SEED.length ? BLOG_SEED.slice(0, count).map(normalizePost) : []);
   
-  e.preventDefault(); // Stop any navigation
-  
-  const encodedTitle = a.getAttribute('data-post-title');
-  const title = decodeURIComponent(encodedTitle);
-  
-  // If we are on the blog page, open the in-page reader
-  if (document.getElementById('articleView')) {
-     // Find the post in the current live list or seed
-     // We trigger the deep link logic manually by setting the URL hash/state without reloading
-     history.pushState(null, '', '?post=' + encodeURIComponent(title));
-     
-     // Manually trigger the open logic
-     if (typeof window.openBlogPost === 'function') {
-         // Try to find the post object from the rendered cards or fetch it
-         // Simplest way: re-use the deepLink logic by simulating a load
-         const raw = new URLSearchParams(location.search).get('post');
-         if (raw) {
-             // Trigger the existing deep link interval logic once
-             const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-');
-             const dec = decodeURIComponent(raw);
-             
-             // Check local seed first (fast)
-             const local = (typeof BLOG_SEED !== 'undefined' ? BLOG_SEED : []).find(p => norm(p.title) === norm(dec));
-             if (local) {
-                 window.openBlogPost(local);
-             } else {
-                 // Fetch from Supabase if not in seed
-                 fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&or=(slug.eq.${encodeURIComponent(raw)},title.eq.${encodeURIComponent(dec)})&limit=1`, {
-                     headers: { apikey: EV_CONFIG.supabaseKey }
-                 }).then(r => r.json()).then(d => {
-                     if (d && d[0]) window.openBlogPost(d[0]);
-                 });
-             }
-         }
-     }
-  } else {
-     // If we are on Home/Services, navigate to blog page with the post param
-     location.href = 'blog.html?post=' + encodeURIComponent(title);
+  if (!posts.length) {
+    container.innerHTML = '<p class="adm-empty">No posts yet.</p>';
+    return;
   }
+
+  container.innerHTML = posts.map((p, i) => blogCardHTML(p, i)).join('');
+  
+  if (window._io) $$('.lb-card.rv', container).forEach(el => window._io.observe(el));
+  else $$('.lb-card.rv', container).forEach(el => el.classList.add('in'));
+}
+
+/* blog.html: full list (Supabase-first, seed fallback) */
+if (typeof blogGrid !== 'undefined' && blogGrid) {
+  (async () => {
+    const live = await fetchLivePosts(50);
+    const posts = live || (typeof BLOG_SEED !== 'undefined' && BLOG_SEED.length ? BLOG_SEED.map(normalizePost) : []);
+    blogGrid.innerHTML = posts.length
+      ? posts.map((p, i) => blogCardHTML(p, i)).join('')
+      : '<p class="adm-empty">No posts yet.</p>';
+    if (window._io) $$('.lb-card.rv', blogGrid).forEach(el => window._io.observe(el));
+    else $$('.lb-card.rv', blogGrid).forEach(el => el.classList.add('in'));
+  })();
+}
+
+/* Services + Home: latest 3 */
+document.addEventListener('DOMContentLoaded', () => {
+  renderLatestPosts(document.getElementById('svc-blog-grid'), 3);
+  renderLatestPosts(document.getElementById('home-blog-grid'), 3);
+});
+
+/* 1b) ANY PAGE (except blog.html): click a post link → exact article. */
+document.addEventListener('click', function (e) {
+  if (document.getElementById('articleView')) return;          // blog.html handles itself
+  const a = e.target.closest('a');
+  if (!a || !isBlogLink(a)) return;
+  if ((a.search || '').includes('post=')) return;              // already deep-linked
+  const title = titleForLink(a);
+  if (!title) return;                                          // nav "Blog" link → normal nav
+  e.preventDefault();
+  const url = 'blog.html?post=' + encodeURIComponent(title);
+  if (a.target === '_blank') window.open(url, '_blank');
+  else location.href = url;
 });
