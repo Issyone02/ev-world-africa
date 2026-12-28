@@ -2672,12 +2672,19 @@ dialog.blog-dlg::backdrop {
 }
 .article-view .blog-cover-lg {
   width: 100%;
-  height: auto !important;       /* Allow full natural height */
-  max-height: 70vh;              /* Prevent it from being excessively tall on huge screens */
-  object-fit: contain !important; /* Show the WHOLE image, no cropping */
+  height: auto;
+  max-height: 600px;             /* Reasonable max height for desktop */
+  object-fit: cover;             /* Fill the width completely */
+  object-position: center top;   /* Anchor to top so heads are never cut off */
   border-radius: 10px;
   margin-bottom: 24px;
-  background: #000;              /* Black background fills any empty space if image is narrow */
+  background: transparent;       /* Remove black background */
+}
+
+@media (max-width: 700px) {
+  .article-view .blog-cover-lg {
+    max-height: 400px;           /* Smaller max height for mobile */
+  }
 }
 .article-view .blog-meta {
   display: flex;
