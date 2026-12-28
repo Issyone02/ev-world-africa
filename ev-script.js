@@ -1129,10 +1129,13 @@ async function fetchLivePosts(limit) {
 
 function blogCardHTML(p, idx) {
   const safeTitle = p.title.replace(/"/g, '&quot;');
-  const link = 'blog.html?post=' + encodeURIComponent(p.title);
+  // CHANGE: Use javascript:void(0) to prevent page reload. 
+  // We store the real URL in data-href for the JS to use.
+  const realLink = 'blog.html?post=' + encodeURIComponent(p.title);
+  
   return `
     <article class="lb-card rv" style="transition-delay:${idx * 100}ms">
-      <a class="lb-cover" href="${link}" aria-label="Read: ${safeTitle}">
+      <a class="lb-cover" href="javascript:void(0)" data-href="${realLink}" aria-label="Read: ${safeTitle}">
         <img src="${p.cover}" alt="${safeTitle}" loading="lazy" onerror="this.style.display='none'">
       </a>
       <div class="lb-body">
@@ -1140,8 +1143,8 @@ function blogCardHTML(p, idx) {
           <span>👤 ${esc(p.author)}</span>
           <span>💬 0 Comments</span>
         </div>
-        <h3><a href="${link}">${esc(p.title)}</a></h3>
-        <a class="lb-read" href="${link}">Read More →</a>
+        <h3><a href="javascript:void(0)" data-href="${realLink}">${esc(p.title)}</a></h3>
+        <a class="lb-read" href="javascript:void(0)" data-href="${realLink}">Read More →</a>
       </div>
     </article>`;
 }
@@ -1182,16 +1185,35 @@ document.addEventListener('DOMContentLoaded', () => {
   renderLatestPosts(document.getElementById('home-blog-grid'), 3);
 });
 
-/* 1b) ANY PAGE (except blog.html): click a post link → exact article. */
+/* 1b) ANY PAGE: Unified click handler for blog cards */
 document.addEventListener('click', function (e) {
-  if (document.getElementById('articleView')) return;          // blog.html handles itself
+  // 1. Check if we clicked a dynamic blog card link (has data-href)
+  const dynamicLink = e.target.closest('a[data-href]');
+  if (dynamicLink) {
+    e.preventDefault(); // Stop any default action
+    const url = dynamicLink.getAttribute('data-href');
+    
+    // If we are already on the blog page, try to open in-page (if logic exists)
+    // But since these cards are on Home/Services, we just navigate.
+    // If we are ON blog.html, the cards shouldn't be using this handler usually, 
+    // but if they do, we navigate to ensure the post opens.
+    window.location.href = url;
+    return;
+  }
+
+  // 2. Fallback for static links (like in services.html if not yet dynamic)
+  if (document.getElementById('articleView')) return; // blog.html handles itself via deepLink
+  
   const a = e.target.closest('a');
   if (!a || !isBlogLink(a)) return;
-  if ((a.search || '').includes('post=')) return;              // already deep-linked
+  
+  // If it's a normal link with ?post=, let it happen (browser handles it)
+  if ((a.search || '').includes('post=')) return; 
+
   const title = titleForLink(a);
-  if (!title) return;                                          // nav "Blog" link → normal nav
+  if (!title) return; 
+  
   e.preventDefault();
   const url = 'blog.html?post=' + encodeURIComponent(title);
-  if (a.target === '_blank') window.open(url, '_blank');
-  else location.href = url;
+  window.location.href = url;
 });
