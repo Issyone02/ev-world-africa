@@ -227,7 +227,9 @@ form.addEventListener("submit", async e => {
   const badLink = IMAGE_FIELDS.some(f =>
     data[f] && !/^(https:\/\/|\/?assets\/)[^\s"'<>]+$/i.test(data[f]));
   if (badLink) return notify("Image links must start with https:// or assets/ and have no spaces or quotes.", true);
-
+    
+  if (editing.table === "gallery" && !data.image_url)
+    return notify("Choose an image first.", true);
   if (data.rating) data.rating = parseInt(data.rating) || 5;
   if (data.published !== undefined) data.published = data.published === "true";
   if (data.active !== undefined) data.active = data.active === "true";
@@ -741,19 +743,36 @@ function addUploaders() {
   IMAGE_FIELDS.forEach(field => {
     const urlBox = form.querySelector(`input[name="${field}"]`);
     if (!urlBox) return;
+    urlBox.type = "hidden";
+    const label = urlBox.parentElement.firstChild;
+    label.textContent = label.textContent.replace(" URL", "");
+
+    const preview = document.createElement("img");
+    preview.alt = "Selected image";
+    preview.style.cssText = "max-height:120px;width:auto;justify-self:start";
+    const show = () => {
+      preview.style.display = urlBox.value ? "block" : "none";
+      if (urlBox.value) preview.src = urlBox.value;
+    };
+
     const picker = document.createElement("input");
     picker.type = "file";
     picker.accept = Object.keys(IMAGE_TYPES).join(",");
-    urlBox.after(picker);
+    urlBox.after(preview, picker);
+    show();
+
     picker.addEventListener("change", async () => {
       if (!picker.files[0]) return;
       const save = form.querySelector('[type="submit"]');
       save.disabled = true;
       try {
         urlBox.value = await uploadImage(picker.files[0]);
+        show();
         notify("Image uploaded. Now save your changes.");
-      } catch (e) { notify(e.message, true); }
-      finally { save.disabled = false; }
+      } catch (e) {
+        picker.value = "";
+        notify(e.message, true);
+      } finally { save.disabled = false; }
     });
   });
 }
