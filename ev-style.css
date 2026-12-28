@@ -5261,3 +5261,31 @@ dialog.ps-lb .gal-next {
     font-size: 1.05rem;
   }
 }
+
+
+/* Blog Overlay Reader */
+#blog-overlay {
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+#blog-overlay h1 {
+  color: #111;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  line-height: 1.2;
+  margin-bottom: 24px;
+}
+
+#blog-overlay img {
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+#close-blog-overlay:hover {
+  background: var(--red-dk) !important;
+  transform: translateX(-3px);
+  transition: all 0.2s;
+}

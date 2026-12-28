@@ -1185,45 +1185,124 @@ document.addEventListener('DOMContentLoaded', () => {
   renderLatestPosts(document.getElementById('home-blog-grid'), 3);
 });
 
-/* Unified click handler: Prevents flicker by handling everything in JS */
+/* Unified click handler: Opens posts in-page on ALL pages (no redirects) */
 document.addEventListener('click', function (e) {
   const link = e.target.closest('a[data-post-title]');
   if (!link) return;
   
-  e.preventDefault(); // CRITICAL: Stops all browser navigation/reloads
+  e.preventDefault(); // Stop ALL navigation
   
   const encodedTitle = link.getAttribute('data-post-title');
   const title = decodeURIComponent(encodedTitle);
   
-  // If we are on the Blog page, open the in-page reader immediately
-  if (document.getElementById('articleView')) {
-    // Find the post object from Supabase or Seed
-    const findAndOpen = async () => {
-      // Try local seed first (instant)
-      let post = (typeof BLOG_SEED !== 'undefined' ? BLOG_SEED : []).find(p => p.title === title);
-      
-      // If not in seed, fetch from Supabase
-      if (!post && EV_CONFIG.supabaseUrl) {
-        try {
-          const res = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&title=eq.${encodeURIComponent(title)}&limit=1`, {
-            headers: { apikey: EV_CONFIG.supabaseKey }
-          });
-          const data = await res.json();
-          if (data && data[0]) post = normalizePost(data[0]);
-        } catch(err) { console.warn("Supabase fetch failed", err); }
-      }
-      
-      if (post) {
+  // Open the post in-page on ANY page (Home, Services, Blog)
+  const findAndOpen = async () => {
+    // Try local seed first (instant)
+    let post = (typeof BLOG_SEED !== 'undefined' ? BLOG_SEED : []).find(p => p.title === title);
+    
+    // If not in seed, fetch from Supabase
+    if (!post && EV_CONFIG.supabaseUrl) {
+      try {
+        const res = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&title=eq.${encodeURIComponent(title)}&limit=1`, {
+          headers: { apikey: EV_CONFIG.supabaseKey }
+        });
+        const data = await res.json();
+        if (data && data[0]) post = normalizePost(data[0]);
+      } catch(err) { console.warn("Supabase fetch failed", err); }
+    }
+    
+    if (post) {
+      // Check if articleView exists on this page
+      if (document.getElementById('articleView')) {
         window.openBlogPost(post);
-        // Update URL without reloading so share/bookmark works
         history.pushState(null, '', '?post=' + encodeURIComponent(title));
+      } else {
+        // If no articleView (Home/Services), create a minimal reader overlay
+        openBlogOverlay(post);
       }
-    };
-    findAndOpen();
-  } else {
-    // If on Home/Services, navigate to blog page WITH the post param
-    // The deepLinkBlog() function will catch this and open it instantly on load
-    window.location.href = 'blog.html?post=' + encodeURIComponent(title);
+    }
+  };
+  
+  findAndOpen();
+});
+
+/* Blog Overlay Reader for pages without #articleView (Home, Services) */
+function openBlogOverlay(post) {
+  // Remove existing overlay if any
+  const existing = document.getElementById('blog-overlay');
+  if (existing) existing.remove();
+  
+  // Create overlay
+  const overlay = document.createElement('div');
+  overlay.id = 'blog-overlay';
+  overlay.style.cssText = `
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    z-index: 9999;
+    overflow-y: auto;
+    padding: 20px;
+  `;
+  
+  overlay.innerHTML = `
+    <div style="max-width: 800px; margin: 0 auto; padding-top: 80px;">
+      <button id="close-blog-overlay" style="
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        background: var(--red);
+        color: #fff;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 700;
+        z-index: 10000;
+      ">← Back</button>
+      
+      <img src="${post.cover || post.cover_url || ''}" alt="${post.title}" style="
+        width: 100%;
+        max-height: 400px;
+        object-fit: cover;
+        border-radius: 10px;
+        margin-bottom: 24px;
+      " onerror="this.style.display='none'">
+      
+      <div style="color: var(--red); font-weight: 700; text-transform: uppercase; margin-bottom: 8px;">
+        ${post.category || 'News'}
+      </div>
+      <div style="color: #888; margin-bottom: 16px;">
+        ${post.date || new Date(post.created_at).toLocaleDateString()}
+      </div>
+      
+      <h1 style="font-size: 2rem; margin-bottom: 24px; line-height: 1.2;">${post.title}</h1>
+      
+      <div style="font-size: 1.1rem; line-height: 1.8; color: #333;">
+        ${post.content || ''}
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(overlay);
+  document.body.style.overflow = 'hidden'; // Prevent background scroll
+  
+  // Close button
+  document.getElementById('close-blog-overlay').addEventListener('click', () => {
+    overlay.remove();
+    document.body.style.overflow = '';
+    history.back(); // Go back in history
+  });
+  
+  // Update URL
+  history.pushState({ blogOverlay: true }, '', '?post=' + encodeURIComponent(post.title));
+}
+
+// Handle browser back button for overlay
+window.addEventListener('popstate', (e) => {
+  const overlay = document.getElementById('blog-overlay');
+  if (overlay && !e.state?.blogOverlay) {
+    overlay.remove();
+    document.body.style.overflow = '';
   }
 });
 
