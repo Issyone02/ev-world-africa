@@ -732,7 +732,7 @@ h3 {
     transition: none !important;
   }
   html {
-    scroll-behavior: auto;
+    scroll-behavior: smooth;
   }
   .rv {
     opacity: 1;
@@ -4589,7 +4589,7 @@ html {
 
 /* Offset anchored sections so they don't hide behind the fixed header */
 section[id] {
-  scroll-margin-top: 90px; /* Adjust if your header is taller/shorter */
+  scroll-margin-top: 100px; /* Adjust if your header is taller/shorter */
 }
 
 /* ---- Fix "Why Choose Us" image on mobile: full-width, heads + bikes visible ---- */
@@ -5288,4 +5288,19 @@ dialog.ps-lb .gal-next {
   background: var(--red-dk) !important;
   transform: translateX(-3px);
   transition: all 0.2s;
+}
+
+
+/* ---- FORCE FIX: Careers Page Anchor Scrolling ---- */
+#internships,
+#benefits,
+#apply,
+#open-roles {
+  scroll-margin-top: 120px !important; /* Force clear header + extra breathing room */
+  display: block; /* Ensure they are treated as block targets */
+}
+
+/* Specific override for the internship section which has inline padding */
+#internships {
+  scroll-margin-top: 140px !important; /* Compensate for the extra top padding in HTML */
 }
