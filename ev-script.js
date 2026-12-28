@@ -433,20 +433,46 @@ function normalizePost(p) {
 async function fetchLivePosts(limit) {
   if (!EV_CONFIG.supabaseUrl) return null;
   try {
+    // 1. Fetch posts
     const r = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_posts?select=*&published=eq.true&order=created_at.desc&limit=${limit}`, {
       headers: { apikey: EV_CONFIG.supabaseKey }
     });
-    const d = await r.json();
-    return Array.isArray(d) && d.length ? d.map(normalizePost) : null;
+    const posts = await r.json();
+    if (!Array.isArray(posts) || !posts.length) return null;
+
+    // 2. Fetch comment counts for each post in parallel
+    const postsWithCounts = await Promise.all(posts.map(async (p) => {
+      try {
+        // Count approved comments for this specific post title
+        const cRes = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/blog_comments?post_id=eq.${encodeURIComponent(p.title)}&approved=eq.true&select=id`, {
+          headers: { apikey: EV_CONFIG.supabaseKey, Prefer: 'count=exact' }
+        });
+        // Get count from Content-Range header or just parse length if small
+        const contentRange = cRes.headers.get('content-range');
+        let count = 0;
+        if (contentRange) {
+          count = parseInt(contentRange.split('/')[1]) || 0;
+        } else {
+          const comments = await cRes.json();
+          count = Array.isArray(comments) ? comments.length : 0;
+        }
+        
+        return { ...p, commentCount: count };
+      } catch (e) {
+        return { ...p, commentCount: 0 };
+      }
+    }));
+
+    return postsWithCounts.map(normalizePost);
   } catch { return null; }
 }
 
 function blogCardHTML(p, idx) {
   const safeTitle = p.title.replace(/"/g, '&quot;');
-  // We use javascript:void(0) to prevent the browser from reloading the page.
-  // The click handler below will catch this and open the post via JS.
   const link = 'javascript:void(0)'; 
   const dataTitle = encodeURIComponent(p.title);
+  const count = p.commentCount || 0;
+  const commentText = count === 1 ? '1 Comment' : `${count} Comments`;
   
   return `
     <article class="lb-card rv" style="transition-delay:${idx * 100}ms">
@@ -456,7 +482,7 @@ function blogCardHTML(p, idx) {
       <div class="lb-body">
         <div class="lb-meta">
           <span>👤 ${esc(p.author)}</span>
-          <span>💬 0 Comments</span>
+          <span>💬 ${commentText}</span>
         </div>
         <h3><a href="${link}" data-post-title="${dataTitle}">${esc(p.title)}</a></h3>
         <a class="lb-read" href="${link}" data-post-title="${dataTitle}">Read More →</a>
@@ -1142,7 +1168,8 @@ function normalizePost(p) {
     excerpt: p.excerpt || '',
     content: p.content || '',
     author: p.author || 'EV World Africa',
-    published: p.published !== false
+    published: p.published !== false,
+    commentCount: p.commentCount !== undefined ? p.commentCount : 0 // Preserve count
   };
 }
 
