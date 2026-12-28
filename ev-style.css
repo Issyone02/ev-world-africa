@@ -2638,8 +2638,16 @@ dialog.blog-dlg::backdrop {
 /* ---- In-page article reader: header + footer remain visible ---- */
 .article-view {
   background: #fff;
-  padding: calc(var(--nav-h) + 44px) 0 80px;
-  scroll-margin-top: calc(var(--nav-h) + 20px); /* Prevents cover image from hiding under header */
+  /* Increased top padding ensures the cover image ALWAYS clears the fixed red header */
+  padding: calc(var(--nav-h) + 60px) 0 80px; 
+  scroll-margin-top: calc(var(--nav-h) + 20px);
+}
+
+@media (max-width: 700px) {
+  .article-view {
+    /* Slightly less padding on mobile but still enough to clear the header */
+    padding-top: calc(var(--nav-h) + 30px);
+  }
 }
 .article-view .wrap {
   max-width: 820px;
