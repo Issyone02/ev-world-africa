@@ -383,6 +383,7 @@ async function loadMessages() {
         <p>${esc(r.message)}</p>
       </div>
       <div class="adm-row-acts">
+        ${replyLink(r.email, "Re: " + (r.subject || "Your enquiry"))}
         <button class="adm-btn ${r.is_read ? "warn" : "ok"}" onclick="toggleRead(${r.id},${!r.is_read})">${r.is_read ? "Mark Unread" : "Mark Read"}</button>
         <button class="adm-btn del" onclick="delRow('contact_messages',${r.id},'messageList')">Delete</button>
       </div>
