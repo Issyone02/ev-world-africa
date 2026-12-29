@@ -5,7 +5,9 @@ const CFG = {
   url: "https://xxshwafgckjmhnlvanal.supabase.co",   /* PASTE SUPABASE URL */
   key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4c2h3YWZnY2tqbWhubHZhbmFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NzMwNzYsImV4cCI6MjExMzU0OTA3Nn0.AYJ1QAjFD2Xepd_qS_txrYnZ5tHWIdu3lBHrmP7lbiQ",   /* PASTE ANON PUBLIC KEY */
   tokenKey: "evw_admin_token",
-  userKey: "evw_admin_user"
+  userKey: "evw_admin_user",
+  refreshKey: "evw_admin_refresh",
+  expiryKey: "evw_admin_expiry"
 };
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -66,14 +68,15 @@ async function login(email, password) {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error_description || "Invalid credentials");
-  TOKEN = data.access_token;
-  localStorage.setItem(CFG.tokenKey, TOKEN);
+  saveSession(data);
   localStorage.setItem(CFG.userKey, email);
   await logAction("LOGIN_SUCCESS", null, null, { email });   // logged BEFORE dashboard loads
   enterDash(email);
 }
 function logout() {
   TOKEN = "";
+  localStorage.removeItem(CFG.refreshKey);
+  localStorage.removeItem(CFG.expiryKey);
   localStorage.removeItem(CFG.tokenKey);
   localStorage.removeItem(CFG.userKey);
   $("#dash").hidden = true;
@@ -299,6 +302,10 @@ $("#loginForm").addEventListener("submit", async e => {
 });
 $("#logoutBtn").onclick = async () => {
   await logAction("LOGOUT", null, null, {});   // TOKEN still valid here
+  await fetch(CFG.url + "/auth/v1/logout?scope=local", {
+    method: "POST",
+    headers: { apikey: CFG.key, Authorization: "Bearer " + TOKEN }
+  }).catch(() => {});
   logout();
 };
 
@@ -789,4 +796,31 @@ async function shrinkImage(file, maxSide = 1600) {
   canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise(done => canvas.toBlob(done, "image/webp", 0.82));
   return blob && blob.size < file.size ? blob : file;
+}
+
+
+/* ---- Stay signed in ---- */
+function saveSession(data) {
+  TOKEN = data.access_token;
+  localStorage.setItem(CFG.tokenKey, TOKEN);
+  localStorage.setItem(CFG.refreshKey, data.refresh_token);
+  localStorage.setItem(CFG.expiryKey, Date.now() + data.expires_in * 1000);
+}
+
+async function ensureFresh() {
+  // The lock stops two requests or tabs renewing at the same time
+  await navigator.locks.request("evw-session", async () => {
+    TOKEN = localStorage.getItem(CFG.tokenKey) || "";
+    const refresh = localStorage.getItem(CFG.refreshKey);
+    const expiry = Number(localStorage.getItem(CFG.expiryKey));
+    if (!TOKEN || !refresh || Date.now() < expiry - 60000) return;
+
+    const res = await fetch(CFG.url + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { apikey: CFG.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refresh })
+    });
+    if (res.ok) saveSession(await res.json());
+    else if (res.status === 400 || res.status === 401) logout();
+  });
 }
