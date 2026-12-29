@@ -179,8 +179,9 @@ async function loadGal() {
   }).join("")}</div>` : `<p class="adm-empty">No gallery photos yet.</p>`;
 }
 function replyLink(email, subject) {
-  const to = encodeURIComponent(email).replace(/%40/g, "@");
-  return `<a class="adm-btn" href="mailto:${to}?subject=${encodeURIComponent(subject)}">Reply by email</a>`;
+  const url = "https://mail.google.com/mail/?view=cm&fs=1" +
+    `&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}`;
+  return `<a class="adm-btn" href="${url}" target="_blank" rel="noopener">Reply by email</a>`;
 }
 
 async function loadApps() {
