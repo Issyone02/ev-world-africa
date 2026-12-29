@@ -181,7 +181,7 @@ async function loadGal() {
 function replyLink(email, subject) {
   const url = "https://mail.google.com/mail/?view=cm&fs=1" +
     `&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}`;
-  return `<a class="adm-btn" href="${url}" target="_blank" rel="noopener">Reply by email</a>`;
+  return `<a class="adm-btn js-reply" data-email="${esc(email)}" data-subject="${esc(subject)}" href="${url}" target="_blank" rel="noopener">Reply by email</a>`;
 }
 
 async function loadApps() {
@@ -405,6 +405,7 @@ const TABLE_NOUN = {
   contact_messages: "contact message", job_applications: "job application"
 };
 const ACTION_META = {
+  REPLY_STARTED: { verb: "Opened an email reply to", icon: "📧", tone: "mod" },
   SET_APPLICATION_STATUS: { verb: "Changed an application status", icon: "📋", tone: "mod" },
   LOGIN_SUCCESS:     { verb: "Signed in to the admin dashboard", icon: "🔑", tone: "auth" },
   LOGOUT:            { verb: "Signed out of the admin dashboard", icon: "🚪", tone: "auth" },
@@ -909,3 +910,13 @@ function addSearchAndPages(listId, label, perPage = 10) {
 addSearchAndPages("postList", "posts");
 addSearchAndPages("appList", "applications");
 addSearchAndPages("messageList", "messages");
+
+
+/* ---- Log reply clicks ---- */
+document.addEventListener("click", e => {
+  const link = e.target.closest(".js-reply");
+  if (!link) return;
+  const table = link.closest("#appList") ? "job_applications" : "contact_messages";
+  const { email, subject } = link.dataset;
+  logAction("REPLY_STARTED", table, null, { email, subject });
+});
