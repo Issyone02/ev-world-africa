@@ -766,7 +766,8 @@ function addUploaders() {
       const save = form.querySelector('[type="submit"]');
       save.disabled = true;
       try {
-        urlBox.value = await uploadImage(picker.files[0]);
+        notify("Uploading, please wait...");
+        urlBox.value = await uploadImage(await shrinkImage(picker.files[0]));
         show();
         notify("Image uploaded. Now save your changes.");
       } catch (e) {
@@ -775,4 +776,17 @@ function addUploaders() {
       } finally { save.disabled = false; }
     });
   });
+}
+
+
+/* ---- Shrink images before upload ---- */
+async function shrinkImage(file, maxSide = 1600) {
+  const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise(done => canvas.toBlob(done, "image/webp", 0.82));
+  return blob && blob.size < file.size ? blob : file;
 }
