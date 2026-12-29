@@ -178,17 +178,42 @@ async function loadGal() {
     </div>`;
   }).join("")}</div>` : `<p class="adm-empty">No gallery photos yet.</p>`;
 }
+function replyLink(email, subject) {
+  const to = encodeURIComponent(email).replace(/%40/g, "@");
+  return `<a class="adm-btn" href="mailto:${to}?subject=${encodeURIComponent(subject)}">Reply by email</a>`;
+}
+
 async function loadApps() {
   const rows = await api("/rest/v1/job_applications?select=*&order=created_at.desc");
   $("#appList").innerHTML = rows.length ? rows.map(r => `
     <div class="adm-row">
-      <div class="adm-row-main"><b>${esc(r.name)}</b> <small>${esc(r.role)}</small>
+      <div class="adm-row-main"><b>${esc(r.name)}</b> <small>${esc(r.role)} · ${esc(r.status)}</small>
         <p>📧 ${esc(r.email)} ${r.phone ? "· 📱 " + esc(r.phone) : ""}</p>
-        ${/^https?:\/\//i.test(r.cv_link || "") ? `<a href="${esc(r.cv_link)}" target="_blank" class="adm-cv">View CV ↗</a>` : ""}
+        ${/^https?:\/\//i.test(r.cv_link || "") ? `<a href="${esc(r.cv_link)}" target="_blank" rel="noopener" class="adm-cv">View CV ↗</a>` : ""}
         ${r.message ? `<p class="adm-msg-note">${esc(r.message)}</p>` : ""}
       </div>
-      <div class="adm-row-acts"><button class="adm-btn del" onclick="delRow('job_applications',${r.id},'appList')">Delete</button></div>
+      <div class="adm-row-acts">
+        <select class="adm-sel" aria-label="Status" onchange="setStatus(${r.id}, this.value)">
+          ${["New", "Shortlisted", "Rejected"].map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("")}
+        </select>
+        ${replyLink(r.email, "Your application: " + r.role)}
+        <button class="adm-btn del" onclick="delRow('job_applications',${r.id},'appList')">Delete</button>
+      </div>
     </div>`).join("") : `<p class="adm-empty">No applications yet.</p>`;
+}
+
+async function setStatus(id, status) {
+  try {
+    const rows = await api(`/rest/v1/job_applications?id=eq.${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+      headers: { Prefer: "return=representation" }
+    });
+    if (!rows?.length) throw new Error("Check your permissions.");
+    await logAction("SET_APPLICATION_STATUS", "job_applications", id, { status, name: rows[0].name });
+    notify("Status saved.");
+  } catch (e) { notify("Could not save: " + e.message, true); }
+  loadApps();
 }
 
 /* ---------- Generic delete ---------- */
@@ -326,6 +351,7 @@ async function loadJobs() {
         <p><b>Requirements:</b> ${esc(r.requirements)}</p>
       </div>
       <div class="adm-row-acts">
+        ${replyLink(r.email, "Re: " + (r.subject || "Your enquiry"))}
         <button class="adm-btn" onclick="editJob(${r.id})">Edit</button>
         <button class="adm-btn del" onclick="delRow('jobs',${r.id},'jobList')">Delete</button>
       </div>
@@ -377,6 +403,7 @@ const TABLE_NOUN = {
   contact_messages: "contact message", job_applications: "job application"
 };
 const ACTION_META = {
+  SET_APPLICATION_STATUS: { verb: "Changed an application status", icon: "📋", tone: "mod" },
   LOGIN_SUCCESS:     { verb: "Signed in to the admin dashboard", icon: "🔑", tone: "auth" },
   LOGOUT:            { verb: "Signed out of the admin dashboard", icon: "🚪", tone: "auth" },
   DELETE_ITEM:       { verb: "Deleted a", icon: "🗑️", tone: "delete" },
@@ -824,3 +851,59 @@ async function ensureFresh() {
     else if (res.status === 400 || res.status === 401) logout();
   });
 }
+
+
+
+/* ---- Search and pages ---- */
+function addSearchAndPages(listId, label, perPage = 10) {
+  const list = document.getElementById(listId);
+
+  const search = document.createElement("input");
+  search.type = "search";
+  search.className = "adm-sel";
+  search.placeholder = `Search ${label}...`;
+  search.setAttribute("aria-label", `Search ${label}`);
+  search.style.cssText = "width:100%;margin-bottom:12px";
+
+  const button = text => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "adm-btn";
+    b.textContent = text;
+    return b;
+  };
+  const prev = button("‹ Previous"), next = button("Next ›");
+  const info = document.createElement("span");
+  const pager = document.createElement("div");
+  pager.style.cssText = "display:flex;gap:12px;align-items:center;justify-content:center;margin-top:16px";
+  pager.append(prev, info, next);
+
+  list.before(search);
+  list.after(pager);
+
+  let page = 1;
+  const show = () => {
+    const rows = [...list.querySelectorAll(".adm-row")];
+    const q = search.value.trim().toLowerCase();
+    const found = rows.filter(r =>
+      r.querySelector(".adm-row-main").textContent.toLowerCase().includes(q));
+    const pages = Math.max(1, Math.ceil(found.length / perPage));
+    page = Math.min(page, pages);
+    const visible = new Set(found.slice((page - 1) * perPage, page * perPage));
+    rows.forEach(r => (r.style.display = visible.has(r) ? "" : "none"));
+    info.textContent = found.length ? `Page ${page} of ${pages} (${found.length})`
+      : rows.length ? "No matches" : "";
+    prev.disabled = page === 1;
+    next.disabled = page === pages;
+  };
+
+  search.addEventListener("input", () => { page = 1; show(); });
+  prev.addEventListener("click", () => { page--; show(); });
+  next.addEventListener("click", () => { page++; show(); });
+  new MutationObserver(show).observe(list, { childList: true }); // after each reload
+  show();
+}
+
+addSearchAndPages("postList", "posts");
+addSearchAndPages("appList", "applications");
+addSearchAndPages("messageList", "messages");
