@@ -248,6 +248,7 @@ function openEditor(title, table, id, fields) {
   }).join("") + `<div class="adm-form-acts"><button type="submit" class="btn">${id ? "Save Changes" : "Create"}</button><button type="button" class="adm-btn" id="editCancel">Cancel</button></div>`;
   $("#editCancel").onclick = () => dlg.close();
   addUploaders();
+    addPostTools(table, id);
   dlg.showModal();
 }
 form.addEventListener("submit", async e => {
@@ -920,3 +921,55 @@ document.addEventListener("click", e => {
   const { email, subject } = link.dataset;
   logAction("REPLY_STARTED", table, null, { email, subject });
 });
+
+
+/* ---- Automatic slug and blog preview ---- */
+function makeSlug(text) {
+  return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 150).replace(/^-+|-+$/g, "");
+}
+
+function addPostTools(table, id) {
+  if (table !== "blog_posts") return;
+  const field = name => form.querySelector(`[name="${name}"]`);
+  const title = field("title"), slug = field("slug");
+
+  // New posts only, so existing slugs never change by surprise
+  let auto = !id;
+  title.addEventListener("input", () => { if (auto) slug.value = makeSlug(title.value); });
+  slug.addEventListener("input", () => { auto = !slug.value; });
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "adm-btn";
+  button.textContent = "Preview";
+
+  const frame = document.createElement("iframe");
+  frame.title = "Post preview";
+  frame.setAttribute("sandbox", ""); // blocks scripts in the preview
+  frame.hidden = true;
+  frame.style.cssText = "width:100%;height:420px;border:1px solid #ddd;border-radius:8px";
+
+  form.querySelector(".adm-form-acts").before(button, frame);
+
+  const render = () => {
+    const cover = field("cover_url").value;
+    frame.srcdoc = `<!doctype html><meta charset="utf-8">
+      <link rel="stylesheet" href="${new URL("ev-style.css", location.href).href}">
+      <body style="background:#fff"><div class="blog-dlg-in" style="padding:20px">
+        ${cover ? `<img class="blog-cover-lg" src="${esc(cover)}" alt="">` : ""}
+        <div class="blog-meta"><span class="blog-cat">${esc(field("category").value)}</span></div>
+        <h2>${esc(title.value)}</h2>
+        <div class="blog-body">${field("content").value}</div>
+      </div></body>`;
+  };
+
+  button.addEventListener("click", () => {
+    frame.hidden = !frame.hidden;
+    button.textContent = frame.hidden ? "Preview" : "Hide preview";
+    if (!frame.hidden) { render(); frame.scrollIntoView({ block: "nearest" }); }
+  });
+  form.oninput = () => { if (!frame.hidden) render(); };
+}
