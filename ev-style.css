@@ -5532,3 +5532,13 @@ section.ph {
   background-size: cover;
   background-position: center;
 }
+
+/* ---- Official logo on admin pages ---- */
+.adm-login-card .adm-brand img {
+  width: 230px;
+  height: auto;
+}
+.adm-top .adm-brand img {
+  width: 150px;
+  height: auto;
+}
