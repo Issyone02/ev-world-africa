@@ -5564,3 +5564,8 @@ body.has-mq section[id] { scroll-margin-top: 138px; }
 }
 
 
+/* ---- Keep the menus above the marquee ---- */
+.hd .nav,
+.hd .dd {
+  z-index: 5;
+}
