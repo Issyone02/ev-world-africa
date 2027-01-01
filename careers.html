@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
     <title>Careers | EV World Africa</title>
+    <link rel="canonical" href="https://evworldafrica.com/careers.html" />
     <meta
       name="description"
       content="Join the EV World Africa team. Explore career opportunities in electric mobility, charging infrastructure, and sustainable transport."
@@ -110,7 +111,6 @@
     <main>
       <section
         class="ph"
-        style="--ph-img: url(&quot;assets/careers-hero.webp&quot;)"
       >
         <div class="wrap ph-in fu">
           <h1>Careers</h1>
@@ -547,6 +547,7 @@
       </button>
     </div>
 
+    <script src="purify.min.js"></script>
     <script src="ev-script.js"></script>
 
     <script>
@@ -582,22 +583,22 @@
             .map(
               (j) => `
       <div class="job-card">
-        <h3 class="job-title">${j.title}</h3>
+        <h3 class="job-title">${esc(j.title)}</h3>
         <div class="job-meta">
-          <span>📍 ${j.location}</span>
-          <span>💼 ${j.type}</span>
-          <span>⚡ ${j.category}</span>
+          <span>📍 ${esc(j.location)}</span>
+          <span>💼 ${esc(j.type)}</span>
+          <span>⚡ ${esc(j.category)}</span>
         </div>
-        <p class="job-desc">${j.description}</p>
+        <p class="job-desc">${esc(j.description)}</p>
         <ul class="job-reqs">
-          ${j.requirements
+          ${(j.requirements || "")
             .split("\n")
             .filter((r) => r.trim())
-            .map((r) => `<li>${r.replace(/^[-•]\s*/, "")}</li>`)
+            .map((r) => `<li>${esc(r.replace(/^[-•]\s*/, ""))}</li>`)
             .join("")}
         </ul>
         <div class="job-footer">
-          <button type="button" class="btn apply-btn" data-role="${j.title}">Apply Now</button>
+          <button type="button" class="btn apply-btn" data-role="${esc(j.title)}">Apply Now</button>
         </div>
       </div>
     `,

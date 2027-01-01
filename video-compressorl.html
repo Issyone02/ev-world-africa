@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Media compressor</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:32px auto;padding:0 16px;line-height:1.5}section{margin:28px 0}li{margin:4px 0}a{color:#c50000}</style></head>
+<body>
+<h1>Media compressor</h1>
+<p>Runs in your browser (use Chrome). Nothing is uploaded. Keep your original files.</p>
+<section><h2>1. Images</h2>
+<p>Select all images in <code>assets</code>. Files under 200 KB are skipped. PNG becomes WebP; JPG and WebP keep their names.</p>
+<input type="file" id="imgs" accept="image/png,image/jpeg,image/webp" multiple><ul id="log"></ul></section>
+<section><h2>2. Video</h2>
+<p>Takes as long as the video plays. Keep this tab in front. Sound is removed.</p>
+<label>Quality <select id="q"><option value="1000000">Small (1 Mbps)</option><option value="1800000" selected>Balanced (1.8 Mbps)</option><option value="3000000">Sharper (3 Mbps)</option></select></label><br>
+<input type="file" id="vid" accept="video/*"><p id="vs"></p></section>
+<script>
+const $=id=>document.getElementById(id), kb=n=>Math.round(n/1024)+' KB';
+function save(blob,name,host){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.textContent=name+' ('+kb(blob.size)+')';host.append(a);a.click();}
+$('imgs').onchange=async e=>{
+  for(const f of e.target.files){
+    const li=document.createElement('li');$('log').append(li);
+    if(f.size<200*1024){li.textContent=f.name+': skipped, already small';continue;}
+    try{
+      const bmp=await createImageBitmap(f), s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+      const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      const jpg=/\.jpe?g$/i.test(f.name), type=jpg?'image/jpeg':'image/webp';
+      const out=await new Promise(r=>c.toBlob(r,type,0.82));
+      const name=f.name.replace(/\.png$/i,'.webp');
+      if(out.size>=f.size && name===f.name && f.type===type){li.textContent=f.name+': kept, no saving';continue;}
+      li.textContent=kb(f.size)+' → ';save(out,name,li);
+    }catch(err){li.textContent=f.name+': failed ('+err.message+')';}
+  }
+};
+$('vid').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const type=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(f);
+  await new Promise((r,j)=>{v.onloadedmetadata=r;v.onerror=()=>j($('vs').textContent='This video could not be opened.');});
+  const s=Math.min(1,1280/v.videoWidth), c=document.createElement('canvas');
+  c.width=Math.round(v.videoWidth*s/2)*2;c.height=Math.round(v.videoHeight*s/2)*2;
+  const x=c.getContext('2d'), chunks=[];
+  const rec=new MediaRecorder(c.captureStream(30),{mimeType:type,videoBitsPerSecond:+$('q').value});
+  rec.ondataavailable=ev=>chunks.push(ev.data);
+  rec.onstop=()=>{const b=new Blob(chunks,{type:type.split(';')[0]});$('vs').textContent=kb(f.size)+' → ';save(b,type.includes('mp4')?'hero.mp4':'hero.webm',$('vs'));};
+  const draw=()=>{if(v.ended)return;x.drawImage(v,0,0,c.width,c.height);$('vs').textContent='Compressing… '+Math.round(v.currentTime/v.duration*100)+'%';requestAnimationFrame(draw);};
+  v.onended=()=>rec.stop();
+  await v.play();x.drawImage(v,0,0,c.width,c.height);rec.start(1000);draw();
+};
+</script>
+</body></html>

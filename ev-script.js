@@ -1,4 +1,3 @@
-/* ---- ev-script.js ---- */
 
 "use strict";
 /* ---- EV World Supabase Config ---- */
@@ -384,6 +383,8 @@ $$(".svc-detail").forEach(sec=>{
 });
 
 /* ---- Blog CMS ---- */
+/* Blog HTML is sanitised before display; if DOMPurify is missing, show it as plain text */
+const cleanHTML = h => window.DOMPurify ? DOMPurify.sanitize(h || '') : esc(h || '');
 const BLOG_SEED = [];
 const blogGrid = document.getElementById('blog-grid');
 const blogList = document.getElementById('blogList');
@@ -512,7 +513,7 @@ window.openBlogPost = function (postOrIndex) {
   document.getElementById('dlgCat').textContent = post.category || '';
   document.getElementById('dlgDate').textContent = post.date || new Date(post.created_at).toLocaleDateString();
   document.getElementById('dlgTitle').textContent = post.title || '';
-  document.getElementById('dlgBody').innerHTML = post.content || '';
+  document.getElementById('dlgBody').innerHTML = cleanHTML(post.content);
   
   // Reading Time
   const textContent = post.content ? post.content.replace(/<[^>]*>/g, '') : '';
@@ -524,7 +525,7 @@ window.openBlogPost = function (postOrIndex) {
   // Share Buttons
   const shareBar = document.getElementById('blogShareBar');
   if (shareBar) {
-    const currentUrl = window.location.href;
+    const currentUrl = `${location.origin}${location.pathname}?post=${encodeURIComponent(post.title).replace(/'/g, "%27")}`;
     const encodedTitle = encodeURIComponent(post.title);
     const encodedUrl = encodeURIComponent(currentUrl);
     shareBar.innerHTML = `
@@ -584,11 +585,11 @@ async function loadRelatedContent(currentPost) {
 
   if (relatedPosts.length > 0) {
     grid.innerHTML = relatedPosts.slice(0, 3).map(p => `
-      <div class="related-card" onclick="window.openBlogPost(${JSON.stringify(p).replace(/"/g, '&quot;')})">
+      <div class="related-card" onclick="window.openBlogPost(${esc(JSON.stringify(p))})">
         <img src="${esc(p.cover || p.cover_url)}" alt="${esc(p.title)}" onerror="this.style.display='none'">
         <div class="related-card-body">
-          <span>${p.category || 'News'}</span>
-          <h4>${p.title}</h4>
+          <span>${esc(p.category || 'News')}</span>
+          <h4>${esc(p.title)}</h4>
         </div>
       </div>
     `).join('');
@@ -599,7 +600,7 @@ async function loadRelatedContent(currentPost) {
   if (catContainer && catPills) {
     const categories = ['Policy & Regulation', 'Fleet & Mobility', 'Sustainability', 'Training & Skills', 'Advocacy'];
     if (currentPost.category && !categories.includes(currentPost.category)) categories.unshift(currentPost.category);
-    catPills.innerHTML = categories.map(cat => `<a href="blog.html" class="cat-pill">${cat}</a>`).join('');
+    catPills.innerHTML = categories.map(cat => `<a href="blog.html" class="cat-pill">${esc(cat)}</a>`).join('');
     catContainer.style.display = 'block';
   }
 }
@@ -744,12 +745,88 @@ if (appView && appForm) {
       });
     }
     if (Array.isArray(gal) && gal.length) {
-      GAL.length = 0; gal.forEach(g => { let url = g.image_url || ""; if (url && !url.startsWith("http") && !url.startsWith("/")) url = "/" + url; GAL.push(url); });
-      const galGrid = document.querySelector("#gallery .gal-grid");
-      if (galGrid) {
-        galGrid.replaceChildren(...GAL.map((src, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "gal-item"; b.setAttribute("aria-label", "Open photo " + (i + 1)); b.append(Object.assign(document.createElement("img"), { src, alt: "EV World Africa event photo " + (i + 1), loading: "lazy" })); return b; }));
-      }
+  // 1. Identify containers
+  const teamGrid = document.getElementById('team-grid');
+  const advisoryGrid = document.getElementById('advisory-grid');
+  const eventGrid = document.querySelector("#gallery .gal-grid");
+
+  // 2. Clear existing content to prevent duplicates on re-render
+  if (teamGrid) teamGrid.innerHTML = '';
+  if (advisoryGrid) advisoryGrid.innerHTML = '';
+  if (eventGrid) eventGrid.innerHTML = '';
+
+  gal.forEach(g => {
+    let url = g.image_url || "";
+    if (url && !url.startsWith("http") && !url.startsWith("/")) url = "/" + url;
+    
+    const cat = (g.category || 'events').toLowerCase();
+    const name = g.member_name || '';
+    const role = g.member_role || '';
+    const linkedin = g.linkedin_url || '#';
+    const caption = g.caption || '';
+
+    // Helper for initials
+    const getInitials = (n) => n ? n.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase() : 'EV';
+
+    if (cat === 'team' && teamGrid) {
+       // Render Team Card
+       const card = document.createElement('div');
+       card.className = 'mem rv in'; // 'in' forces animation to show immediately
+       card.innerHTML = `
+         <a href="${linkedin}" target="_blank" rel="noopener" class="mem-img-link">
+           <div class="mem-img">
+             <span>${getInitials(name)}</span>
+             <img src="${url}" alt="${name}" loading="lazy" onerror="this.remove()" />
+           </div>
+         </a>
+         <div class="mem-info">
+           <h3>${name}</h3>
+           <span class="role">${role}</span>
+           <p class="mem-social">
+             <a href="${linkedin}" target="_blank" rel="noopener" aria-label="LinkedIn of ${name}">
+               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+             </a>
+           </p>
+         </div>`;
+       teamGrid.appendChild(card);
+    } 
+    else if (cat === 'advisory' && advisoryGrid) {
+       // Render Advisory Card
+       const card = document.createElement('div');
+       card.className = 'mem rv in';
+       card.innerHTML = `
+         <a href="${linkedin}" target="_blank" rel="noopener" class="mem-img-link">
+           <div class="mem-img">
+             <span>${getInitials(name)}</span>
+             <img src="${url}" alt="${name}" loading="lazy" onerror="this.remove()" />
+           </div>
+         </a>
+         <div class="mem-info">
+           <h3>${name}</h3>
+           <span class="role">${role}</span>
+           <p class="mem-social">
+             <a href="${linkedin}" target="_blank" rel="noopener" aria-label="LinkedIn of ${name}">
+               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+             </a>
+           </p>
+         </div>`;
+       advisoryGrid.appendChild(card);
     }
+    else if (eventGrid) {
+       // Default: Event Photo (Gallery)
+       const b = document.createElement("button");
+       b.type = "button"; b.className = "gal-item"; b.setAttribute("aria-label", "Open photo");
+       b.append(Object.assign(document.createElement("img"), { src: url, alt: caption || "Event photo", loading: "lazy" }));
+       eventGrid.appendChild(b);
+    }
+  });
+  
+  // Re-observe for animations if needed
+  if (window._io) {
+     if (teamGrid) $$('.mem.rv', teamGrid).forEach(el => window._io.observe(el));
+     if (advisoryGrid) $$('.mem.rv', advisoryGrid).forEach(el => window._io.observe(el));
+  }
+}
   } catch (e) { console.warn("Supabase content load skipped:", e.message); }
 })();
 
@@ -902,7 +979,7 @@ function openBlogOverlay(post) {
   overlay.id = 'blog-overlay';
   overlay.style.cssText = `position: fixed; inset: 0; background: #fff; z-index: 9999; overflow-y: auto; display: flex; flex-direction: column;`;
   
-  const postUrl = `${window.location.origin}${window.location.pathname}?post=${encodeURIComponent(post.title)}`;
+  const postUrl = `${window.location.origin}${window.location.pathname}?post=${encodeURIComponent(post.title).replace(/'/g, "%27")}`;
   const encodedTitle = encodeURIComponent(post.title);
   const encodedUrl = encodeURIComponent(postUrl);
 
@@ -911,11 +988,11 @@ function openBlogOverlay(post) {
       <button id="close-blog-overlay" style="position: fixed; top: 20px; left: 20px; background: var(--red); color: #fff; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: 700; z-index: 10000;">← Back</button>
       <img src="${esc(post.cover || post.cover_url)}" alt="${esc(post.title)}" style="width: 100%; height: auto; max-height: 500px; object-fit: cover; border-radius: 10px; margin-bottom: 24px;" onerror="this.style.display='none'">
       <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
-        <span style="color: var(--red); font-weight: 700; text-transform: uppercase; font-size: 0.85rem;">${post.category || 'News'}</span>
-        <span style="color: #888; font-size: 0.85rem;">${post.date || new Date(post.created_at).toLocaleDateString()}</span>
+        <span style="color: var(--red); font-weight: 700; text-transform: uppercase; font-size: 0.85rem;">${esc(post.category || 'News')}</span>
+        <span style="color: #888; font-size: 0.85rem;">${esc(post.date || new Date(post.created_at).toLocaleDateString())}</span>
         <span style="color: #888; font-size: 0.85rem;">• ${readingTime} min read</span>
       </div>
-      <h1 style="font-size: 2rem; margin-bottom: 16px; line-height: 1.2;">${post.title}</h1>
+      <h1 style="font-size: 2rem; margin-bottom: 16px; line-height: 1.2;">${esc(post.title)}</h1>
       <div style="display: flex; gap: 10px; margin-bottom: 24px; align-items: center;">
         <span style="font-size: 0.85rem; color: #888; font-weight: 600;">Share:</span>
         <a href="https://www.linkedin.com/shareArticle?mini=true&url=${encodedUrl}&title=${encodedTitle}" target="_blank" class="blog-share-btn linkedin" aria-label="Share on LinkedIn"><svg viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg></a>
@@ -923,7 +1000,7 @@ function openBlogOverlay(post) {
         <a href="https://wa.me/?text=${encodedTitle}%20${encodedUrl}" target="_blank" class="blog-share-btn whatsapp" aria-label="Share on WhatsApp"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a>
         <button onclick="navigator.clipboard.writeText('${postUrl}').then(() => { const t = document.createElement('div'); t.id = 'copyToast'; t.textContent = 'Link copied!'; document.body.appendChild(t); setTimeout(() => t.classList.add('show'), 10); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2000); })" class="blog-share-btn copy" aria-label="Copy Link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
       </div>
-      <div style="font-size: 1.1rem; line-height: 1.8; color: #333;">${post.content || ''}</div>
+      <div style="font-size: 1.1rem; line-height: 1.8; color: #333;">${cleanHTML(post.content)}</div>
     </div>
   `;
 

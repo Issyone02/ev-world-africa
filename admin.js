@@ -166,15 +166,25 @@ async function loadTs() {
 async function loadGal() {
   const rows = await api("/rest/v1/gallery?select=*&order=created_at.desc");
   $("#galList").innerHTML = rows.length ? `<div class="adm-grid">${rows.map(r => {
-    // Fix relative paths to absolute paths
     let imgUrl = r.image_url || "";
-    if (imgUrl && !imgUrl.startsWith("http") && !imgUrl.startsWith("/")) {
-      imgUrl = "/" + imgUrl;
-    }
-    return `
-    <div class="adm-thumb">
-      <img src="${esc(imgUrl)}" alt="${esc(r.caption || "")}" loading="lazy">
-      <div class="adm-thumb-acts"><button class="adm-btn" onclick="editGal(${r.id})">Edit</button><button class="adm-btn del" onclick="delRow('gallery',${r.id},'galList')">Delete</button></div>
+    if (imgUrl && !imgUrl.startsWith("http") && !imgUrl.startsWith("/")) imgUrl = "/" + imgUrl;
+    
+    // Determine badge color based on category
+    const cat = (r.category || 'events').toLowerCase();
+    const badgeColor = cat === 'team' ? '#059669' : (cat === 'advisory' ? '#2563eb' : '#888');
+    const badgeLabel = cat === 'team' ? 'Team' : (cat === 'advisory' ? 'Advisory' : 'Event');
+
+    return `<div class="adm-thumb">
+      <img src="${esc(imgUrl)}" alt="${esc(r.caption || r.member_name || '')}" loading="lazy">
+      <div style="padding: 8px; font-size: 0.8rem; border-top: 1px solid #eee;">
+        <span style="background:${badgeColor}; color:#fff; padding:2px 6px; border-radius:4px; font-size:0.7rem;">${badgeLabel}</span>
+        <div style="margin-top:4px; font-weight:bold;">${esc(r.member_name || r.caption || 'No Name')}</div>
+        <div style="color:#666;">${esc(r.member_role || '')}</div>
+      </div>
+      <div class="adm-thumb-acts">
+        <button class="adm-btn" onclick="editGal(${r.id})">Edit</button>
+        <button class="adm-btn del" onclick="delRow('gallery',${r.id},'galList')">Delete</button>
+      </div>
     </div>`;
   }).join("")}</div>` : `<p class="adm-empty">No gallery photos yet.</p>`;
 }
@@ -303,9 +313,17 @@ const TS_FIELDS = [
   { name: "active", label: "Visibility", type: "select", options: [["true", "Show on site"], ["false", "Hide"]] }
 ];
 const GAL_FIELDS = [
+  { name: "category", label: "Category", type: "select", default: "events", options: [
+      ["events", "Event Photo (Gallery)"],
+      ["team", "Team Member (About Page)"],
+      ["advisory", "Advisory Board (Advisory Page)"]
+  ]},
   { name: "image_url", label: "Image URL", required: true, max: 400 },
-  { name: "caption", label: "Caption (optional)", max: 120 },
-  { name: "active", label: "Visibility", type: "select", options: [["true", "Show on site"], ["false", "Hide"]]}
+  { name: "member_name", label: "Member Name (Required for Team/Advisory)", max: 100 },
+  { name: "member_role", label: "Role / Title (Required for Team/Advisory)", max: 100 },
+  { name: "linkedin_url", label: "LinkedIn URL (Required for Team/Advisory)", max: 300 },
+  { name: "caption", label: "Caption (For Event Photos)", max: 120 },
+  { name: "active", label: "Visibility", type: "select", options: [["true", "Show on site"], ["false", "Hide"]] }
 ];
 
 /* ---------- Row cache for editing ---------- */

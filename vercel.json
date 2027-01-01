@@ -1,3 +1,10 @@
 {
-  "rewrites": [{ "source": "/", "destination": "/ev-index.html" }]
+  "rewrites": [{ "source": "/", "destination": "/ev-index.html" }],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "evworldafrica.vercel.app" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    }
+  ]
 }
