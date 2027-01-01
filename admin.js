@@ -100,7 +100,7 @@ $$(".adm-tab").forEach(t => t.addEventListener("click", () => {
 
 /* ---------- Loaders ---------- */
 async function loadAll() {
-  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs();
+  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs(); loadMarquee();
 }
 async function loadStats() {
   const [p, c, t, g, a, j, m, logs, drafts, hiddenJobs] = await Promise.all([
@@ -224,7 +224,7 @@ async function delRow(table, id, listEl) {
     await api(`/rest/v1/${table}?id=eq.${id}`, { method: "DELETE" });
     await logAction("DELETE_ITEM", table, id, { listEl });
     const fn = { postList: loadPosts, commentList: loadComments, tsList: loadTs, galList: loadGal,
-                 appList: loadApps, jobList: loadJobs, messageList: loadMessages }[listEl];
+                 appList: loadApps, jobList: loadJobs, messageList: loadMessages, marqueeList: loadMarquee }[listEl];
     fn(); loadStats(); notify("Deleted.");
   } catch (e) { notify("Could not delete: " + e.message, true); }
 }
@@ -973,3 +973,33 @@ function addPostTools(table, id) {
   });
   form.oninput = () => { if (!frame.hidden) render(); };
 }
+
+
+/* ---- Marquee ---- */
+const MARQUEE_FIELDS = [
+  { name: "message", label: "Message", required: true, max: 200 },
+  { name: "link_url", label: "Link (optional), e.g. careers.html", max: 300 },
+  { name: "order_index", label: "Order (lower shows first)", type: "number", default: "0" },
+  { name: "active", label: "Visibility", type: "select", options: [["true", "Show on site"], ["false", "Hide"]] }
+];
+async function loadMarquee() {
+  const rows = await api("/rest/v1/marquee_messages?select=*&order=order_index.asc,created_at.desc");
+  $("#marqueeList").innerHTML = rows.length ? rows.map(r => `
+    <div class="adm-row">
+      <div class="adm-row-main"><b>${esc(r.message)}</b>
+        <small>${r.active ? "🟢 Showing" : "🟡 Hidden"} ${esc(r.link_url || "")}</small></div>
+      <div class="adm-row-acts">
+        <button class="adm-btn" onclick="editMarquee(${r.id})">Edit</button>
+        <button class="adm-btn del" onclick="delRow('marquee_messages',${r.id},'marqueeList')">Delete</button>
+      </div>
+    </div>`).join("") : `<p class="adm-empty">No messages yet.</p>`;
+}
+window.editMarquee = async id => {
+  window._rowCache = await fetchRow("marquee_messages", id);
+  openEditor("Edit Message", "marquee_messages", id, MARQUEE_FIELDS);
+};
+$("#addMarqueeBtn").onclick = () => {
+  window._rowCache = null;
+  openEditor("New Message", "marquee_messages", null, MARQUEE_FIELDS);
+};
+if (TOKEN) loadMarquee().catch(console.error);

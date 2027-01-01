@@ -1,3 +1,5 @@
+/* ---- ev-script.js ---- */
+
 "use strict";
 /* ---- EV World Supabase Config ---- */
 const EV_CONFIG = {
@@ -991,4 +993,48 @@ document.addEventListener('click', function (e) {
 
   observer.observe(document.body);
   setTimeout(stop, 8000); // safety limit
+})();
+
+
+/* ---- Site marquee ---- */
+(async function siteMarquee() {
+  const header = document.getElementById("hd");
+  if (!header) return;
+  try {
+    const res = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/marquee_messages?select=message,link_url&active=eq.true&order=order_index.asc,created_at.desc`,
+      { headers: { apikey: EV_CONFIG.supabaseKey } });
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) return;
+
+    const bar = document.createElement("div");
+    bar.className = "mq";
+    bar.innerHTML = '<div class="mq-win"><div class="mq-track"><div class="mq-group"></div></div></div><button type="button" class="mq-btn" aria-label="Pause messages">❚❚</button>';
+    header.append(bar);
+    document.body.classList.add("has-mq");
+
+    const track = bar.querySelector(".mq-track");
+    const group = bar.querySelector(".mq-group");
+    const addAll = () => rows.forEach(r => {
+      const safe = /^(https:\/\/|[a-z0-9-]+\.html)/i.test(r.link_url || "");
+      const item = document.createElement(safe ? "a" : "span");
+      if (safe) item.href = r.link_url;
+      item.textContent = r.message;
+      group.append(item);
+    });
+    // Repeat short lists so there is no empty gap
+    do addAll(); while (group.scrollWidth < screen.width && group.children.length < 60);
+
+    const copy = group.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    copy.querySelectorAll("a").forEach(a => (a.tabIndex = -1));
+    track.append(copy);
+    track.style.animationDuration = `${group.scrollWidth / 60}s`; // 60 = speed
+
+    const btn = bar.querySelector(".mq-btn");
+    btn.addEventListener("click", () => {
+      const paused = bar.classList.toggle("paused");
+      btn.textContent = paused ? "▶" : "❚❚";
+      btn.setAttribute("aria-label", paused ? "Play messages" : "Pause messages");
+    });
+  } catch (e) { console.warn("Marquee skipped:", e.message); }
 })();
