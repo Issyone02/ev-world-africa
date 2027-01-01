@@ -171,8 +171,8 @@ async function loadGal() {
     
     // Determine badge color based on category
     const cat = (r.category || 'events').toLowerCase();
-    const badgeColor = cat === 'team' ? '#059669' : (cat === 'advisory' ? '#2563eb' : '#888');
-    const badgeLabel = cat === 'team' ? 'Team' : (cat === 'advisory' ? 'Advisory' : 'Event');
+    const badgeColor = cat === 'team' ? '#059669' : (cat === 'advisory' ? '#2563eb' : (cat === 'partners' ? '#7c3aed' : '#888'));
+    const badgeLabel = cat === 'team' ? 'Team' : (cat === 'advisory' ? 'Advisory' : (cat === 'partners' ? 'Partner' : 'Event'));
 
     return `<div class="adm-thumb">
       <img src="${esc(imgUrl)}" alt="${esc(r.caption || r.member_name || '')}" loading="lazy">
@@ -313,10 +313,11 @@ const TS_FIELDS = [
   { name: "active", label: "Visibility", type: "select", options: [["true", "Show on site"], ["false", "Hide"]] }
 ];
 const GAL_FIELDS = [
-  { name: "category", label: "Category", type: "select", default: "events", options: [
+  { name: "category", label: "Category", type: "select", required: true, options: [
       ["events", "Event Photo (Gallery)"],
       ["team", "Team Member (About Page)"],
-      ["advisory", "Advisory Board (Advisory Page)"]
+      ["advisory", "Advisory Board (Advisory Page)"],
+      ["partners", "Partner Logo (About Page)"]
   ]},
   { name: "image_url", label: "Image URL", required: true, max: 400 },
   { name: "member_name", label: "Member Name (Required for Team/Advisory)", max: 100 },

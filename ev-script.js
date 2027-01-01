@@ -812,6 +812,16 @@ if (appView && appForm) {
          </div>`;
        advisoryGrid.appendChild(card);
     }
+    else if (cat === 'partners') {
+       // Render Partner Logo - find partners grid on about.html
+       const partnersGrid = document.getElementById('partners-grid');
+       if (partnersGrid) {
+         const ptr = document.createElement('div');
+         ptr.className = 'ptr';
+         ptr.innerHTML = `<img src="${url}" alt="${caption || name}" loading="lazy" onerror="this.closest('.ptr').remove()" />`;
+         partnersGrid.appendChild(ptr);
+       }
+    }
     else if (eventGrid) {
        // Default: Event Photo (Gallery)
        const b = document.createElement("button");
