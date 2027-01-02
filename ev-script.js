@@ -193,37 +193,8 @@ $$(".cv-q").forEach(q=>q.addEventListener("click",()=>{
   if(!was)it.classList.add("open");
 }));
 
-/* ---- Editable content: stats + testimonials ---- */
-const STATS=[
-  ["Home Stations",120,"+"],
-  ["Commercial Systems",35,"+"],
-  ["Public Chargers",50,"+"],
-  ["Professionals Trained",300,"+"]
-];
+/* ---- Editable content: testimonials (impact stats now live in Supabase table impact_stats) ---- */
 const TESTIMONIALS = []; // Hardcoded testimonials removed; now fully managed via Supabase Admin Dashboard
-const stSec=$("#stats");
-if(stSec&&STATS.length){
-  stSec.hidden=false;
-  const box=$(".st-grid",stSec);
-  STATS.forEach(([l,n,s])=>{
-    const d=document.createElement("div");
-    d.innerHTML=`<p class="st-n" data-n="${n}" data-s="${s||""}">0${s||""}</p><p class="st-l">${l}</p>`;
-    box.append(d);
-  });
-  const run=el=>{
-    const target=+el.dataset.n,suf=el.dataset.s||"";
-    if(calm){el.textContent=target+suf;return}
-    const t0=performance.now(),dur=1400;
-    const tick=t=>{const k=Math.min((t-t0)/dur,1);
-      el.textContent=Math.round(target*(1-Math.pow(1-k,3)))+suf;
-      if(k<1)requestAnimationFrame(tick)};
-    requestAnimationFrame(tick);
-  };
-  const io2=new IntersectionObserver(es=>es.forEach(en=>{
-    if(en.isIntersecting){run(en.target);io2.unobserve(en.target)}
-  }),{threshold:.4});
-  $$(".st-n",stSec).forEach(el=>io2.observe(el));
-}
 
 /* ---- Testimonials carousel (Helper constants for Supabase rendering) ---- */
 const initialsOf=n=>n.replace(/^(Mr\.?|Mrs\.?|Barr\.?|Dr\.?)\s+/,"").split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
@@ -861,9 +832,11 @@ if (contactForm) {
   });
 }
 
-/* ---- 2025 Impact count-up ---- */
-(function () {
-  const nums = $$(".st-n[data-count]"); if (!nums.length) return;
+/* ---- 2025 Impact count-up (re-runnable for dynamically injected stats) ---- */
+function initCountUps() {
+  const nums = $$(".st-n[data-count]").filter(el => !el.dataset.counted);
+  if (!nums.length) return;
+  nums.forEach(el => { el.dataset.counted = "1"; });
   const ease = t => 1 - Math.pow(1 - t, 3);
   const run = el => {
     const target = parseInt(el.dataset.count, 10) || 0; const suffix = el.dataset.suffix || ""; const dur = 1800; let start = null;
@@ -873,6 +846,32 @@ if (contactForm) {
   if (calm || !("IntersectionObserver" in window)) { nums.forEach(el => { el.textContent = (el.dataset.count || "0") + (el.dataset.suffix || ""); }); return; }
   const io = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) { run(e.target); io.unobserve(e.target); } }); }, { threshold: 0.4 });
   nums.forEach(el => io.observe(el));
+}
+initCountUps();
+
+/* ---- Impact stats: fetch from Supabase (Admin → Impact Stats tab) ---- */
+(async function loadImpactStats() {
+  if (!EV_CONFIG.supabaseUrl) return;
+  try {
+    const r = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/impact_stats?select=*&active=eq.true&order=order_index.asc,created_at.asc`, { headers: { apikey: EV_CONFIG.supabaseKey } });
+    const rows = await r.json();
+    if (!Array.isArray(rows) || !rows.length) return;
+    const html = rows.map(s => {
+      const suffix = s.suffix || "";
+      return `<div class="st-item">
+        <div class="st-n" data-count="${parseInt(s.value, 10) || 0}" data-suffix="${esc(suffix)}">0${esc(suffix)}</div>
+        <div class="st-l">${esc(s.label)}</div>
+      </div>`;
+    }).join("");
+    ["#impact .st-grid", "#stats .st-grid"].forEach(sel => {
+      const g = document.querySelector(sel);
+      if (!g) return;
+      g.innerHTML = html;
+      const sec = g.closest("section");
+      if (sec) sec.hidden = false;
+    });
+    initCountUps();
+  } catch (e) { console.warn("Impact stats skipped:", e.message); }
 })();
 
 /* Footer year */

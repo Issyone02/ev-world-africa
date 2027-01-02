@@ -5561,17 +5561,17 @@ section.ph {
 
 
 /* ---- Site marquee ---- */
-.mq { display: flex; height: 38px; background: var(--dark); color: #fff; font-size: 14px; }
+.mq { display: flex; height: 44px; background: var(--dark); color: #fff; font-size: 16px; font-weight: 500; }
 .mq-win { flex: 1; overflow: hidden; }
 .mq-track { display: flex; width: max-content; animation: mq linear infinite; }
 .mq-group { display: flex; }
-.mq-group > * { padding: 0 32px; line-height: 38px; white-space: nowrap; }
+.mq-group > * { padding: 0 36px; line-height: 44px; white-space: nowrap; }
 .mq-group a { text-decoration: underline; }
-.mq-btn { width: 44px; color: #fff; font-size: 11px; }
+.mq-btn { width: 46px; color: #fff; font-size: 12px; }
 .mq-win:hover .mq-track, .mq-win:focus-within .mq-track, .mq.paused .mq-track { animation-play-state: paused; }
 @keyframes mq { to { transform: translateX(-50%); } }
-body.has-mq { padding-top: 38px; }
-body.has-mq section[id] { scroll-margin-top: 138px; }
+body.has-mq { padding-top: 44px; }
+body.has-mq section[id] { scroll-margin-top: 144px; }
 @media (max-width: 980px) { .hd .nav { top: var(--nav-h); } }
 @media (prefers-reduced-motion: reduce) {
   .mq-win { overflow-x: auto; }

@@ -101,7 +101,7 @@ $$(".adm-tab").forEach(t => t.addEventListener("click", () => {
 
 /* ---------- Loaders ---------- */
 async function loadAll() {
-  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs(); loadMarquee();
+  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs(); loadMarquee(); loadImpact();
 }
 async function loadStats() {
   const [p, c, t, g, a, j, m, logs, drafts, hiddenJobs] = await Promise.all([
@@ -238,7 +238,7 @@ async function delRow(table, id, listEl) {
     await api(`/rest/v1/${table}?id=eq.${id}`, { method: "DELETE" });
     await logAction("DELETE_ITEM", table, id, { listEl });
     const fn = { postList: loadPosts, commentList: loadComments, tsList: loadTs, galList: loadGal,
-                 appList: loadApps, jobList: loadJobs, messageList: loadMessages, marqueeList: loadMarquee }[listEl];
+                 appList: loadApps, jobList: loadJobs, messageList: loadMessages, marqueeList: loadMarquee, statsList: loadImpact }[listEl];
     fn(); loadStats(); notify("Deleted.");
   } catch (e) { notify("Could not delete: " + e.message, true); }
 }
@@ -277,9 +277,11 @@ form.addEventListener("submit", async e => {
   if (editing.table === "gallery" && !data.image_url)
     return notify("Choose an image first.", true);
   if (data.rating) data.rating = parseInt(data.rating) || 5;
-if (data.published !== undefined) data.published = data.published === "true";
-if (data.active !== undefined) data.active = data.active === "true";
-if (data.order_index !== undefined && data.order_index !== "") data.order_index = parseInt(data.order_index, 10) || 0;
+  if (data.published !== undefined) data.published = data.published === "true";
+    if (data.active !== undefined) data.active = data.active === "true";
+  if (data.value !== undefined && data.value !== "") data.value = parseInt(data.value, 10) || 0;
+  if (data.order_index !== undefined && data.order_index !== "") data.order_index = parseInt(data.order_index, 10) || 0;
+  if (data.order_index !== undefined && data.order_index !== "") data.order_index = parseInt(data.order_index, 10) || 0;
 
   const { table, id } = editing;
   const save = form.querySelector('[type="submit"]');
@@ -430,7 +432,8 @@ async function toggleRead(id, val) {
 const TABLE_NOUN = {
   blog_posts: "blog post", jobs: "job opening", testimonials: "testimonial",
   gallery: "gallery photo", blog_comments: "blog comment",
-  contact_messages: "contact message", job_applications: "job application"
+  contact_messages: "contact message", job_applications: "job application",
+  impact_stats: "impact stat"
 };
 const ACTION_META = {
   REPLY_STARTED: { verb: "Opened an email reply to", icon: "📧", tone: "mod" },
@@ -1059,3 +1062,22 @@ $("#addMarqueeBtn").onclick = () => {
   openEditor("New Message", "marquee_messages", null, MARQUEE_FIELDS);
 };
 if (TOKEN) loadMarquee().catch(console.error);
+
+/* ---- Impact Stats (homepage numbers) ---- */
+const IMPACT_FIELDS = [
+  { name: "label", label: "Stat Label (e.g., EV Chargers Deployed)", required: true, max: 80 },
+  { name: "value", label: "Number (e.g., 100)", type: "number", required: true },
+  { name: "suffix", label: "Suffix (e.g., + or % — leave empty for none)", max: 4 },
+  { name: "order_index", label: "Display Order (lower shows first)", type: "number", default: "0" },
+  { name: "active", label: "Visibility", type: "select", options: [["true", "Show on site"], ["false", "Hide"]] }
+];
+async function loadImpact() {
+  const rows = await api("/rest/v1/impact_stats?select=*&order=order_index.asc,created_at.asc");
+  $("#statsList").innerHTML = rows.length ? rows.map(r => `
+    <div class="adm-row">
+      <div class="adm-row-main"><b>${esc(r.label)}</b><small>${esc(String(r.value))}${esc(r.suffix || "")} · order ${r.order_index ?? 0} · ${r.active ? "🟢 Showing" : "🟡 Hidden"}</small></div>
+      <div class="adm-row-acts"><button class="adm-btn" onclick="editImpact(${r.id})">Edit</button><button class="adm-btn del" onclick="delRow('impact_stats',${r.id},'statsList')">Delete</button></div>
+    </div>`).join("") : `<p class="adm-empty">No impact stats yet. Click "+ New Stat".</p>`;
+}
+window.editImpact = async id => { const r = await fetchRow("impact_stats", id); window._rowCache = r; openEditor("Edit Impact Stat", "impact_stats", id, IMPACT_FIELDS); };
+$("#addStatBtn").onclick = () => { window._rowCache = null; openEditor("New Impact Stat", "impact_stats", null, IMPACT_FIELDS); };
