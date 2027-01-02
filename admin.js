@@ -101,7 +101,7 @@ $$(".adm-tab").forEach(t => t.addEventListener("click", () => {
 
 /* ---------- Loaders ---------- */
 async function loadAll() {
-  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs(); loadMarquee(); loadImpact();
+  loadStats(); loadPosts(); loadComments(); loadTs(); loadGal(); loadApps(); loadJobs(); loadMessages(); loadAuditLogs(); loadMarquee(); loadImpact(); loadFaqs();
 }
 async function loadStats() {
   const [p, c, t, g, a, j, m, logs, drafts, hiddenJobs] = await Promise.all([
@@ -238,7 +238,7 @@ async function delRow(table, id, listEl) {
     await api(`/rest/v1/${table}?id=eq.${id}`, { method: "DELETE" });
     await logAction("DELETE_ITEM", table, id, { listEl });
     const fn = { postList: loadPosts, commentList: loadComments, tsList: loadTs, galList: loadGal,
-                 appList: loadApps, jobList: loadJobs, messageList: loadMessages, marqueeList: loadMarquee, statsList: loadImpact }[listEl];
+                 appList: loadApps, jobList: loadJobs, messageList: loadMessages, marqueeList: loadMarquee, statsList: loadImpact, faqList: loadFaqs }[listEl];
     fn(); loadStats(); notify("Deleted.");
   } catch (e) { notify("Could not delete: " + e.message, true); }
 }
@@ -433,7 +433,7 @@ const TABLE_NOUN = {
   blog_posts: "blog post", jobs: "job opening", testimonials: "testimonial",
   gallery: "gallery photo", blog_comments: "blog comment",
   contact_messages: "contact message", job_applications: "job application",
-  impact_stats: "impact stat"
+  impact_stats: "impact stat", faq_items: "FAQ"
 };
 const ACTION_META = {
   REPLY_STARTED: { verb: "Opened an email reply to", icon: "📧", tone: "mod" },
@@ -1081,3 +1081,21 @@ async function loadImpact() {
 }
 window.editImpact = async id => { const r = await fetchRow("impact_stats", id); window._rowCache = r; openEditor("Edit Impact Stat", "impact_stats", id, IMPACT_FIELDS); };
 $("#addStatBtn").onclick = () => { window._rowCache = null; openEditor("New Impact Stat", "impact_stats", null, IMPACT_FIELDS); };
+
+/* ---- FAQ (Home + Contact pages) ---- */
+const FAQ_FIELDS = [
+  { name: "question", label: "Question", required: true, max: 200 },
+  { name: "answer", label: "Answer", type: "textarea", required: true, rows: 4, max: 1500 },
+  { name: "order_index", label: "Display Order (lower shows first)", type: "number", default: "0" },
+  { name: "active", label: "Visibility", type: "select", options: [["true", "Show on site"], ["false", "Hide"]]}
+];
+async function loadFaqs() {
+  const rows = await api("/rest/v1/faq_items?select=*&order=order_index.asc,created_at.asc");
+  $("#faqList").innerHTML = rows.length ? rows.map(r => `
+    <div class="adm-row">
+      <div class="adm-row-main"><b>${esc(r.question)}</b><small>${r.active ? "🟢 Showing" : "🟡 Hidden"} · order ${r.order_index ?? 0} · ${esc((r.answer || "").slice(0, 60))}${(r.answer || "").length > 60 ? "…" : ""}</small></div>
+      <div class="adm-row-acts"><button class="adm-btn" onclick="editFaq(${r.id})">Edit</button><button class="adm-btn del" onclick="delRow('faq_items',${r.id},'faqList')">Delete</button></div>
+    </div>`).join("") : `<p class="adm-empty">No FAQs yet. Click "+ New FAQ".</p>`;
+}
+window.editFaq = async id => { const r = await fetchRow("faq_items", id); window._rowCache = r; openEditor("Edit FAQ", "faq_items", id, FAQ_FIELDS); };
+$("#addFaqBtn").onclick = () => { window._rowCache = null; openEditor("New FAQ", "faq_items", null, FAQ_FIELDS); };

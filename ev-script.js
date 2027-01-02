@@ -84,12 +84,14 @@ document.addEventListener('click', (e) => {
   }
 });
 
-/* FAQ accordion */
-$$(".faq-q").forEach(q=>q.addEventListener("click",()=>{
-  const it=q.parentElement, was=it.classList.contains("open");
-  $$(".faq-item.open").forEach(i=>i.classList.remove("open"));
-  if(!was) it.classList.add("open");
-}));
+/* FAQ accordion — event delegation so dynamically injected FAQs work too */
+document.addEventListener("click", e => {
+  const q = e.target.closest(".faq-q");
+  if (!q) return;
+  const it = q.parentElement, was = it.classList.contains("open");
+  $$(".faq-item.open").forEach(i => i.classList.remove("open"));
+  if (!was) it.classList.add("open");
+});
 
 /* Scroll reveal */
 window._io=null;
@@ -872,6 +874,33 @@ initCountUps();
     });
     initCountUps();
   } catch (e) { console.warn("Impact stats skipped:", e.message); }
+})();
+
+/* ---- FAQs: render from Supabase (Admin → FAQ tab), with fallback ---- */
+const FAQ_FALLBACK = [
+  ["What services does EV World Africa provide?", "EV World Africa offers expert consulting services in electric mobility, renewable energy solutions, and sustainability strategies. We help businesses and individuals transition to clean energy by providing guidance on EV adoption, charging infrastructure, fleet electrification, and energy-efficient mobility solutions."],
+  ["How can businesses benefit from switching to electric mobility?", "Businesses that adopt electric vehicles (EVs) benefit from lower operational costs, reduced carbon footprints, and improved energy efficiency. EV World Africa provides tailored strategies to integrate EVs into business operations, ensuring long-term savings and environmental impact reduction."],
+  ["Does EV World Africa assist with charging infrastructure setup?", "Yes! We provide end-to-end solutions for setting up EV charging stations, from site assessment and charger recommendations to installation and maintenance. We ensure businesses and individuals have reliable, scalable, and efficient charging solutions."],
+  ["How can I get started with EV World Africa's consulting services?", "Getting started is easy! Simply reach out to us via email, phone, or social media, and our team will guide you through our consulting services. Whether you are an individual, a business, or a government agency, we tailor our solutions to meet your specific needs."]
+];
+(async function loadFaqs() {
+  const lists = $$(".faq-list");
+  if (!lists.length) return;
+  let rows = [];
+  if (EV_CONFIG.supabaseUrl) {
+    try {
+      const r = await fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/faq_items?select=*&active=eq.true&order=order_index.asc,created_at.asc`, { headers: { apikey: EV_CONFIG.supabaseKey } });
+      const data = await r.json();
+      if (Array.isArray(data) && data.length) rows = data.map(f => [f.question, f.answer]);
+    } catch (e) { console.warn("FAQ fetch skipped:", e.message); }
+  }
+  if (!rows.length) rows = FAQ_FALLBACK;
+  const html = rows.map(([q, a]) => `
+    <div class="faq-item rv in">
+      <button class="faq-q">${esc(q)}<span class="pm">+</span></button>
+      <div class="faq-a"><p>${esc(a)}</p></div>
+    </div>`).join("");
+  lists.forEach(l => { l.innerHTML = html; });
 })();
 
 /* Footer year */
