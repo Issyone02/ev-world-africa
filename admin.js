@@ -46,6 +46,7 @@ async function countOf(path) {
 
 /* ---------- Auth ---------- */
 async function api(path, opts = {}) {
+  await ensureFresh();   // never send an expired token
   const res = await fetch(CFG.url + path, {
     ...opts,
     headers: {
@@ -164,22 +165,25 @@ async function loadTs() {
     </div>`).join("") : `<p class="adm-empty">No testimonials yet.</p>`;
 }
 async function loadGal() {
-  const rows = await api("/rest/v1/gallery?select=*&order=created_at.desc");
+  const rows = await api("/rest/v1/gallery?select=*&order=order_index.asc,created_at.desc");
   $("#galList").innerHTML = rows.length ? `<div class="adm-grid">${rows.map(r => {
     let imgUrl = r.image_url || "";
     if (imgUrl && !imgUrl.startsWith("http") && !imgUrl.startsWith("/")) imgUrl = "/" + imgUrl;
     
     // Determine badge color based on category
-    const cat = (r.category || 'events').toLowerCase();
+   const cat = (r.category || 'events').toLowerCase();
     const badgeColor = cat === 'team' ? '#059669' : (cat === 'advisory' ? '#2563eb' : (cat === 'partners' ? '#7c3aed' : '#888'));
     const badgeLabel = cat === 'team' ? 'Team' : (cat === 'advisory' ? 'Advisory' : (cat === 'partners' ? 'Partner' : 'Event'));
-
+    const displayName = r.member_name || r.caption || 'No Name';
+    const displayRole = r.member_role || '';
     return `<div class="adm-thumb">
-      <img src="${esc(imgUrl)}" alt="${esc(r.caption || r.member_name || '')}" loading="lazy">
-      <div style="padding: 8px; font-size: 0.8rem; border-top: 1px solid #eee;">
-        <span style="background:${badgeColor}; color:#fff; padding:2px 6px; border-radius:4px; font-size:0.7rem;">${badgeLabel}</span>
-        <div style="margin-top:4px; font-weight:bold;">${esc(r.member_name || r.caption || 'No Name')}</div>
-        <div style="color:#666;">${esc(r.member_role || '')}</div>
+
+
+      <img src="${esc(imgUrl)}" alt="${esc(displayName)}" loading="lazy">
+      <div style="padding:8px;font-size:0.8rem;border-top:1px solid #eee;">
+        <span style="background:${badgeColor};color:#fff;padding:2px 6px;border-radius:4px;font-size:0.7rem;">${badgeLabel}</span>
+        <div style="margin-top:4px;font-weight:bold;">${esc(displayName)}</div>
+        ${displayRole ? `<div style="color:#666;">${esc(displayRole)}</div>` : ''}
       </div>
       <div class="adm-thumb-acts">
         <button class="adm-btn" onclick="editGal(${r.id})">Edit</button>
@@ -271,8 +275,9 @@ form.addEventListener("submit", async e => {
   if (editing.table === "gallery" && !data.image_url)
     return notify("Choose an image first.", true);
   if (data.rating) data.rating = parseInt(data.rating) || 5;
-  if (data.published !== undefined) data.published = data.published === "true";
-  if (data.active !== undefined) data.active = data.active === "true";
+if (data.published !== undefined) data.published = data.published === "true";
+if (data.active !== undefined) data.active = data.active === "true";
+if (data.order_index !== undefined && data.order_index !== "") data.order_index = parseInt(data.order_index, 10) || 0;
 
   const { table, id } = editing;
   const save = form.querySelector('[type="submit"]');
@@ -324,6 +329,7 @@ const GAL_FIELDS = [
   { name: "member_role", label: "Role / Title (Required for Team/Advisory)", max: 100 },
   { name: "linkedin_url", label: "LinkedIn URL (Required for Team/Advisory)", max: 300 },
   { name: "caption", label: "Caption (For Event Photos)", max: 120 },
+  { name: "order_index", label: "Display Order (1 = shows first, e.g. Chairman = 1, Vice Chairman = 2)", type: "number", default: "0" },
   { name: "active", label: "Visibility", type: "select", options: [["true", "Show on site"], ["false", "Hide"]] }
 ];
 
@@ -784,11 +790,22 @@ async function uploadImage(file) {
   if (!ext) throw new Error("Use a JPG, PNG or WebP image.");
   if (file.size > 5 * 1024 * 1024) throw new Error("Image must be 5 MB or smaller.");
   const name = `${crypto.randomUUID()}.${ext}`;
-  const res = await fetch(`${CFG.url}/storage/v1/object/site-images/${name}`, {
+
+  const doUpload = () => fetch(`${CFG.url}/storage/v1/object/site-images/${name}`, {
     method: "POST",
     headers: { apikey: CFG.key, Authorization: "Bearer " + TOKEN, "Content-Type": file.type },
     body: file
   });
+
+  await ensureFresh();          // get a valid token before uploading
+  let res = await doUpload();
+
+  // Token died mid-session? Force-refresh once and retry
+  if (!res.ok && (res.status === 400 || res.status === 401)) {
+    await ensureFresh(true);
+    res = await doUpload();
+  }
+
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.message || "Upload failed.");
@@ -857,13 +874,14 @@ function saveSession(data) {
   localStorage.setItem(CFG.expiryKey, Date.now() + data.expires_in * 1000);
 }
 
-async function ensureFresh() {
+async function ensureFresh(force = false) {
   // The lock stops two requests or tabs renewing at the same time
-  await navigator.locks.request("evw-session", async () => {
+  const run = async () => {
     TOKEN = localStorage.getItem(CFG.tokenKey) || "";
     const refresh = localStorage.getItem(CFG.refreshKey);
     const expiry = Number(localStorage.getItem(CFG.expiryKey));
-    if (!TOKEN || !refresh || Date.now() < expiry - 60000) return;
+    if (!TOKEN || !refresh) return;
+    if (!force && Date.now() < expiry - 60000) return;
 
     const res = await fetch(CFG.url + "/auth/v1/token?grant_type=refresh_token", {
       method: "POST",
@@ -872,7 +890,9 @@ async function ensureFresh() {
     });
     if (res.ok) saveSession(await res.json());
     else if (res.status === 400 || res.status === 401) logout();
-  });
+  };
+  if (navigator.locks) await navigator.locks.request("evw-session", run);
+  else await run();
 }
 
 

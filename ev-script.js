@@ -1,4 +1,4 @@
-
+/* ev-script.js */
 "use strict";
 /* ---- EV World Supabase Config ---- */
 const EV_CONFIG = {
@@ -708,7 +708,7 @@ if (appView && appForm) {
   try {
     const [ts, gal] = await Promise.all([
       fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/testimonials?select=*&active=eq.true&order=created_at.desc`, { headers: { apikey: EV_CONFIG.supabaseKey } }).then(r => r.json()),
-      fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/gallery?select=*&active=eq.true&order=created_at.desc`, { headers: { apikey: EV_CONFIG.supabaseKey } }).then(r => r.json())
+      fetch(`${EV_CONFIG.supabaseUrl}/rest/v1/gallery?select=*&active=eq.true&order=order_index.asc,created_at.desc`, { headers: { apikey: EV_CONFIG.supabaseKey } }).then(r => r.json())
     ]);
     if (Array.isArray(ts) && ts.length) {
       TESTIMONIALS.length = 0; ts.forEach(t => TESTIMONIALS.push([t.quote, t.name, t.role || "", t.logo_url || "", t.rating]));
@@ -822,8 +822,8 @@ if (appView && appForm) {
          partnersGrid.appendChild(ptr);
        }
     }
-    else if (eventGrid) {
-       // Default: Event Photo (Gallery)
+    else if (cat === 'events' && eventGrid) {
+       // Only Event Photos go to the gallery
        const b = document.createElement("button");
        b.type = "button"; b.className = "gal-item"; b.setAttribute("aria-label", "Open photo");
        b.append(Object.assign(document.createElement("img"), { src: url, alt: caption || "Event photo", loading: "lazy" }));
