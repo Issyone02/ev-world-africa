@@ -673,7 +673,12 @@ if (appView && appForm) {
           c.append(stars, Object.assign(document.createElement("p"), { textContent: q }));
           const who = document.createElement("div"); who.className = "ts-who"; const logo = document.createElement("div"); logo.className = "ts-logo";
           const med = () => logo.append(Object.assign(document.createElement("div"), { className: "lg-in", textContent: initialsOf(n) }));
-          if (lg) { const im = document.createElement("img"); im.src = lg; im.alt = n + " logo"; im.loading = "lazy"; im.addEventListener("error", () => { im.remove(); med(); }, { once: true }); logo.append(im); } else med();
+    if(lg){const im=document.createElement("img");im.src=lg;im.alt=n+" logo";im.loading="lazy";
+      im.addEventListener("error",()=>{im.remove();med();},{once:true});
+      const fitLogo=()=>{if(im.naturalWidth/Math.max(1,im.naturalHeight)>1.25)im.classList.add("ts-logo-wide");};
+      im.addEventListener("load",fitLogo,{once:true});
+      if(im.complete&&im.naturalWidth)fitLogo();
+      logo.append(im);}else med();
           const nm = document.createElement("div"); nm.append(Object.assign(document.createElement("b"), { textContent: n })); if (r) nm.append(Object.assign(document.createElement("span"), { textContent: r }));
           who.append(logo, nm); c.append(who); s.append(c); track.append(s);
         });

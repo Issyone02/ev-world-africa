@@ -1924,38 +1924,44 @@ dialog.gal-dlg {
   align-items: center;
 }
 .ts-logo {
-  width: 46px;
-  height: 46px;
+  width: 64px;
+  height: 64px;
   flex: none;
   border-radius: 50%;
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: var(--grey);
+  background: #fff;
+  border: 1px solid var(--line);
   margin: 0;
 }
 .ts-logo img {
   width: 100%;
   height: 100%;
-  object-fit: contain;   /* show the entire logo, never crop it */
+  object-fit: cover;     /* square/round logos fill the circle, like the live site */
   max-height: none;
   max-width: none;
   filter: none;
   opacity: 1;
-  padding: 7px;          /* breathing room inside the badge */
+  padding: 0;
   box-sizing: border-box;
-  background: #fff;      /* white badge so any logo reads clearly */
+  background: #fff;
+}
+/* Wide rectangular logos (IHS, Aril, etc.): show the whole logo, never crop */
+.ts-logo img.ts-logo-wide {
+  object-fit: contain;
+  padding: 6px;
 }
 .ts-logo .lg-in {
-  width: 46px;
-  height: 46px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   background: var(--grey);
   color: var(--red);
   font-weight: 900;
   display: grid;
   place-items: center;
-  font-size: 1rem;
+  font-size: 1.25rem;
 }
 .ts-who b {
   color: #111;
