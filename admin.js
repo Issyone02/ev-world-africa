@@ -261,6 +261,8 @@ function openEditor(title, table, id, fields) {
     return `<label>${esc(f.label)}<input type="${f.type || "text"}" name="${f.name}" value="${esc(v)}" ${f.required ? "required" : ""} maxlength="${f.max || 500}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ""}></label>`;
   }).join("") + `<div class="adm-form-acts"><button type="submit" class="btn">${id ? "Save Changes" : "Create"}</button><button type="button" class="adm-btn" id="editCancel">Cancel</button></div>`;
   $("#editCancel").onclick = () => dlg.close();
+  $("#editClose").onclick = () => dlg.close();                // red × button
+  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };  // click on dark backdrop also closes
   addUploaders();
     addPostTools(table, id);
   dlg.showModal();
