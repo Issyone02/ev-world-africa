@@ -313,7 +313,7 @@ const TS_FIELDS = [
   { name: "quote", label: "Testimonial quote", type: "textarea", required: true, rows: 4, max: 1200 },
   { name: "name", label: "Name", required: true, max: 80 },
   { name: "role", label: "Role / Company", max: 120 },
-  { name: "logo_url", label: "Logo image URL (optional)", max: 300 },
+  { name: "logo_url", label: "Company Logo (small square image — use Choose File below)", max: 300 },
   { name: "rating", label: "Star rating", type: "select", options: [[5, "★★★★★"], [4, "★★★★"], [3, "★★★"], [2, "★★"], [1, "★"]] },
   { name: "active", label: "Visibility", type: "select", options: [["true", "Show on site"], ["false", "Hide"]] }
 ];

@@ -193,11 +193,7 @@ const STATS=[
   ["Public Chargers",50,"+"],
   ["Professionals Trained",300,"+"]
 ];
-const TESTIMONIALS=[
-  ["We are delighted to have established a business relationship with EV World Africa. Their equipment is not only of high quality but also impressively well-branded, reflecting their commitment to excellence. We look forward to continuing our partnership with EV World Africa and we are excited for the future prospects it holds.","Mr. Ituma CHUKWUEMEKA Enviable","CEO at Enviable Transport Services","assets/logo-enviable.webp",5],
-  ["As Fleet Manager at IHS Towers, choosing EV World Africa for our electric vehicle needs was a no-brainer. The process was seamless, and we couldn't be happier with our Brand New Volkswagen ID6, while we also patiently await the delivery of the XPeng vehicles. We did extensive research and came to the knowledge that these are top-rated electric vehicle brands. Highly recommend!","Shola Fatunase","Fleet Manager at IHS Towers","assets/logo-ihs.webp",5],
-  ["I can't say enough about EV World Africa. They made my transition to electric mobility seamless. The diverse range of vehicles, charging support, and exceptional service – it's the total package!","Aril Technologies Limited","","assets/logo-aril.webp",5]
-];
+const TESTIMONIALS = []; // Hardcoded testimonials removed; now fully managed via Supabase Admin Dashboard
 const stSec=$("#stats");
 if(stSec&&STATS.length){
   stSec.hidden=false;
@@ -222,62 +218,15 @@ if(stSec&&STATS.length){
   $$(".st-n",stSec).forEach(el=>io2.observe(el));
 }
 
-/* ---- Testimonials carousel ---- */
+/* ---- Testimonials carousel (Helper constants for Supabase rendering) ---- */
 const initialsOf=n=>n.replace(/^(Mr\.?|Mrs\.?|Barr\.?|Dr\.?)\s+/,"").split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
 const STAR='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z"/></svg>';
+
+// Show loading state initially; Supabase fetch at the bottom will overwrite this
 $$(".ts-sec").forEach(sec=>{
   sec.hidden = false;
-  if(!TESTIMONIALS.length) {
-    const host = $(".ts-grid", sec);
-    if (host) host.innerHTML = '<p style="text-align:center;color:var(--mut);padding:40px;">No testimonials yet.</p>';
-    return;
-  }
-  const host=$(".ts-grid",sec);
-  const head=document.createElement("div");head.className="ts-head";
-  head.append(Object.assign(document.createElement("h2"),{textContent:"Testimonials"}));
-  const track=document.createElement("div");track.className="ts-track";
-  TESTIMONIALS.forEach(([q,n,r,lg,rt])=>{
-    const s=document.createElement("div");s.className="ts-slide";
-    const c=document.createElement("div");c.className="ts-card";
-    const stars=document.createElement("div");stars.className="ts-stars";
-    const rating=Math.max(1,Math.min(5,Math.round(rt||5)));
-    stars.setAttribute("role","img");stars.setAttribute("aria-label","Rated "+rating+" out of 5");
-    stars.innerHTML=STAR.repeat(rating);
-    c.append(stars,Object.assign(document.createElement("p"),{textContent:q}));
-    const who=document.createElement("div");who.className="ts-who";
-    const logo=document.createElement("div");logo.className="ts-logo";
-    const med=()=>logo.append(Object.assign(document.createElement("div"),{className:"lg-in",textContent:initialsOf(n)}));
-    if(lg){const im=document.createElement("img");im.src=lg;im.alt=n+" logo";im.loading="lazy";
-      im.addEventListener("error",()=>{im.remove();med();},{once:true});logo.append(im);}else med();
-    const nm=document.createElement("div");
-    nm.append(Object.assign(document.createElement("b"),{textContent:n}));
-    if(r)nm.append(Object.assign(document.createElement("span"),{textContent:r}));
-    who.append(logo,nm);c.append(who);
-    s.append(c);track.append(s);
-  });
-  const win=document.createElement("div");win.className="ts-win";win.append(track);
-  const ctrl=document.createElement("div");ctrl.className="ts-ctrl";
-  const mk=d=>{const b=document.createElement("button");b.type="button";b.className="ts-btn";
-    b.setAttribute("aria-label",d<0?"Previous testimonials":"Next testimonials");
-    b.innerHTML=d<0?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>'
-                   :'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';return b};
-  const prev=mk(-1),next=mk(1);ctrl.append(prev,next);
-  const car=document.createElement("div");car.className="ts-car";car.append(win,ctrl);
-  host.replaceChildren(head,car);
-  let i=0,tm;
-  const stepPx=()=>{const s=track.children[0];if(!s)return 0;
-    const gap=parseFloat(getComputedStyle(track).columnGap||getComputedStyle(track).gap)||24;
-    return s.getBoundingClientRect().width+gap};
-  const maxI=()=>Math.max(0,TESTIMONIALS.length-Math.max(1,Math.floor(win.clientWidth/stepPx())));
-  const go=k=>{const m=maxI();i=k<0?m:(k>m?0:k);track.style.transform="translateX(-"+(i*stepPx())+"px)"};
-  const auto=()=>{clearInterval(tm);if(!calm&&TESTIMONIALS.length>1)tm=setInterval(()=>go(i+1),5000)};
-  prev.addEventListener("click",()=>{go(i-1);auto();});
-  next.addEventListener("click",()=>{go(i+1);auto();});
-  car.addEventListener("mouseenter",()=>clearInterval(tm));
-  car.addEventListener("mouseleave",auto);
-  addEventListener("resize",()=>go(i));
-  document.addEventListener("visibilitychange",()=>document.hidden?clearInterval(tm):auto());
-  go(0);auto();
+  const host = $(".ts-grid", sec);
+  if (host) host.innerHTML = '<p style="text-align:center;color:var(--mut);padding:40px;">Loading testimonials...</p>';
 });
 
 /* ---- About gallery ---- */
