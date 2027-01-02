@@ -999,6 +999,21 @@ function addPostTools(table, id) {
     const cover = field("cover_url").value;
     frame.srcdoc = `<!doctype html><meta charset="utf-8">
       <link rel="stylesheet" href="${new URL("ev-style.css", location.href).href}">
+      <style>
+        /* Self-contained preview styles — work even when the sandbox blocks ev-style.css */
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #fff; font-family: "Roboto", Arial, sans-serif; color: #333; line-height: 1.7; }
+        img { max-width: 100%; height: auto; display: block; }
+        .blog-cover-lg { width: 100%; aspect-ratio: 16/9; max-height: 260px; object-fit: cover; object-position: center top; border-radius: 10px; margin: 0 0 18px; }
+        .blog-meta { margin: 0 0 10px; font-size: .85rem; }
+        .blog-cat { color: #c50000; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+        h2 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 16px; color: #111; }
+        .blog-body { font-size: 1rem; }
+        .blog-body p { margin: 0 0 1em; }
+        .blog-body h3 { font-size: 1.15rem; margin: 1.4em 0 .5em; color: #111; }
+        .blog-body ul { margin: 0 0 1em 20px; }
+        .blog-body img { border-radius: 8px; margin: 12px 0; max-height: 300px; object-fit: cover; }
+      </style>
       <body style="background:#fff"><div class="blog-dlg-in" style="padding:20px">
         ${cover ? `<img class="blog-cover-lg" src="${esc(cover)}" alt="">` : ""}
         <div class="blog-meta"><span class="blog-cat">${esc(field("category").value)}</span></div>

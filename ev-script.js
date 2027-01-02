@@ -118,13 +118,18 @@ if(vid){
 const waBtn=$("#waBtn");
 if(waBtn)waBtn.addEventListener("click",e=>{e.stopPropagation();const wp=$("#waPanel");if(wp)wp.classList.toggle("open");});
 
-/* About picture slider */
+/* About picture slider (initialises once images exist — Supabase injects them) */
 const ps=$("#pslider");
-if(ps){
-  const ims=$$("img",ps),dotBox=$(".pdots",ps);
+function initPictureSlider(){
+  if(!ps || ps.dataset.init) return;      // already initialised
+  const ims=$$("img",ps);
+  if(!ims.length) return;                 // images not injected yet — will be called again later
+  ps.dataset.init="1";
+  const dotBox=$(".pdots",ps);
+  dotBox.style.display="";
+  dotBox.innerHTML="";                    // clear stale dots
   ims.forEach((_,n)=>dotBox.append(Object.assign(document.createElement("button"),{type:"button",ariaLabel:"Show photo "+(n+1)})));
   const ds=$$("button",dotBox);
-  if(!ims.length)dotBox.style.display="none";
   let i=0,t,lbOpen=false;
   const goP=k=>{i=(k+ims.length)%ims.length;ims.forEach((x,n)=>x.classList.toggle("on",n===i));ds.forEach((x,n)=>x.setAttribute("aria-current",String(n===i)));if(lbOpen)showLb(i);};
   const autoP=()=>{clearInterval(t);if(!calm&&ims.length>1)t=setInterval(()=>goP(i+1),5000);};
@@ -178,6 +183,8 @@ if(ps){
   goP(0);autoP();
   document.addEventListener("visibilitychange",()=>document.hidden?clearInterval(t):autoP());
 }
+window.initPictureSlider=initPictureSlider;
+initPictureSlider();   // runs immediately only if images already exist in the markup
 
 /* Core Values accordion */
 $$(".cv-q").forEach(q=>q.addEventListener("click",()=>{
@@ -709,6 +716,10 @@ if (appView && appForm) {
   if (advisoryGrid) advisoryGrid.innerHTML = '';
   if (eventGrid) eventGrid.innerHTML = '';
 
+  // 2b. Reset shared event list (also feeds the About-page gallery lightbox)
+  GAL.length = 0;
+  const eventUrls = [];
+
   gal.forEach(g => {
     let url = g.image_url || "";
     if (url && !url.startsWith("http") && !url.startsWith("/")) url = "/" + url;
@@ -776,15 +787,46 @@ if (appView && appForm) {
          partnersGrid.appendChild(ptr);
        }
     }
-    else if (cat === 'events' && eventGrid) {
-       // Only Event Photos go to the gallery
-       const b = document.createElement("button");
-       b.type = "button"; b.className = "gal-item"; b.setAttribute("aria-label", "Open photo");
-       b.append(Object.assign(document.createElement("img"), { src: url, alt: caption || "Event photo", loading: "lazy" }));
-       eventGrid.appendChild(b);
+    else if (cat === 'events') {
+       // Event Photo: remember URL for slider + lightbox, and render into About gallery grid
+       eventUrls.push(url);
+       if (eventGrid) {
+         const b = document.createElement("button");
+         b.type = "button"; b.className = "gal-item"; b.setAttribute("aria-label", "Open photo");
+         b.append(Object.assign(document.createElement("img"), { src: url, alt: caption || "Event photo", loading: "lazy" }));
+         eventGrid.appendChild(b);
+       }
     }
   });
   
+  // 3. Feed the About-page lightbox with the live event list
+  eventUrls.forEach(u => GAL.push(u));
+
+  // 4. Homepage picture slider: 10 RANDOM event photos
+  const slider = document.getElementById('pslider');
+  if (slider && eventUrls.length) {
+    const pool = eventUrls.slice();
+    // Fisher–Yates shuffle, then take the first 10
+    for (let x = pool.length - 1; x > 0; x--) {
+      const y = Math.floor(Math.random() * (x + 1));
+      [pool[x], pool[y]] = [pool[y], pool[x]];
+    }
+    const picks = pool.slice(0, 10);
+    const ph = slider.querySelector('.ph');
+    const dots = slider.querySelector('.pdots');
+    slider.querySelectorAll('img').forEach(im => im.remove());   // clear stale slides
+    picks.forEach((u, n) => {
+      const im = document.createElement('img');
+      im.src = u;
+      im.alt = "EV World Africa event photo " + (n + 1);
+      im.loading = n ? "lazy" : "eager";
+      im.addEventListener('error', () => { im.style.display = 'none'; }, { once: true });
+      slider.insertBefore(im, dots || ph || null);
+    });
+    if (ph && picks.length) ph.style.display = 'none';   // hide "coming soon" placeholder
+    if (window.initPictureSlider) window.initPictureSlider();
+  }
+
   // Re-observe for animations if needed
   if (window._io) {
      if (teamGrid) $$('.mem.rv', teamGrid).forEach(el => window._io.observe(el));

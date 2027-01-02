@@ -771,7 +771,7 @@ h3 {
   grid-template-columns: 1fr 1.1fr;
   gap: clamp(30px, 5vw, 80px);
   align-items: center;
-  padding: 96px 0;
+  padding: 96px max(20px, 4vw); /* side gutters so nothing touches the screen edge */
   position: relative;
   background: #fff;
 }
@@ -782,7 +782,11 @@ h3 {
 }
 .pslider {
   position: relative;
-  aspect-ratio: 4/5;
+  aspect-ratio: 1/1;          /* square instead of tall portrait = far less cropping */
+  width: 100%;
+  max-width: 560px;           /* never balloons on big screens */
+  max-height: 75vh;           /* never taller than the viewport */
+  margin: 0 auto;             /* centered inside its column */
   overflow: hidden;
   border-radius: 4px;
   background: linear-gradient(135deg, #2a0a0a, #4a1010);
